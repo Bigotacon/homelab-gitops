@@ -1,0 +1,45 @@
+---
+services:
+  syncthing:
+    image: syncthing/syncthing@sha256:49a99e4b6c1304ecd7b726a0fc04c6481a51aa47b5b1cecfb7b595f2ef4f9078
+    container_name: syncthing
+    restart: unless-stopped
+
+    networks:
+      - proxynet
+
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/syncthing:/var/syncthing
+
+    environment:
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+
+    ports:
+      # Local web interface access
+      - "127.0.0.1:8384:8384"
+
+      # File synchronization
+      - "22000:22000/tcp"
+      - "22000:22000/udp"
+
+      # Local device discovery
+      - "21027:21027/udp"
+
+    labels:
+      - traefik.enable=${TRAEFIK_ENABLED:?Set TRAEFIK_ENABLED}
+      - traefik.http.services.syncthing.loadbalancer.server.port=8384
+      - traefik.http.routers.syncthing.rule=Host(`syncthing.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.syncthing.entrypoints=websecure
+      - traefik.http.routers.syncthing.tls=true
+      - traefik.http.routers.syncthing.tls.certresolver=duckdns
+      - traefik.http.routers.syncthing.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+
+    healthcheck:
+      test: curl -fkLsS -m 2 127.0.0.1:8384/rest/noauth/health | grep -o --color=never OK || exit 1
+      interval: 1m
+      timeout: 10s
+      retries: 3
+networks:
+  proxynet:
+    external: true
