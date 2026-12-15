@@ -1,0 +1,49 @@
+---
+services:
+  arcane:
+    image: ghcr.io/getarcaneapp/manager:v3.3.1
+    container_name: arcane
+    restart: unless-stopped
+    cgroup: host
+
+    networks:
+      - proxynet
+
+    ports:
+      - "127.0.0.1:3552:3552"
+
+    environment:
+      - ARCANE_APP_URL=${ARCANE_APP_URL}
+      - ARCANE_ENCRYPTION_KEY=${ARCANE_ENCRYPTION_KEY:?Encryption key required}
+      - ARCANE_PROJECTS_DIRECTORY=${ARCANE_PROJECTS_PATH}
+      - ARCANE_TRUSTED_PROXIES=${ARCANE_TRUSTED_PROXIES:-}
+      - ARCANE_FILE_PERM=0600
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - TZ=${TZ}
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${DOCKER_BASE_PATH}/arcane/data:/app/data
+      - ${ARCANE_PROJECTS_PATH}:${ARCANE_PROJECTS_PATH}
+
+    healthcheck:
+      test: ["CMD", "./arcane", "health", "--timeout", "2s"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+    labels:
+      - traefik.enable=${TRAEFIK_ENABLED:-false}
+      - traefik.docker.network=proxynet
+      - traefik.http.services.arcane.loadbalancer.server.port=3552
+      - traefik.http.routers.arcane.rule=Host(`arcane.${TRAEFIK_BASE_DOMAIN:-localhost}`)
+      - traefik.http.routers.arcane.entrypoints=websecure
+      - traefik.http.routers.arcane.tls=true
+      - traefik.http.routers.arcane.tls.certresolver=duckdns
+      - traefik.http.routers.arcane.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:-localhost}
+
+networks:
+  proxynet:
+    external: true
