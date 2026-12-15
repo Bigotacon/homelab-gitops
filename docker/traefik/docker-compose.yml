@@ -1,0 +1,37 @@
+---
+services:
+  traefik:
+    image: traefik:v3.8.1
+    container_name: traefik
+    restart: unless-stopped
+
+    networks:
+      - proxynet
+
+    ports:
+      - "80:80"
+      - "443:443"
+
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ${DOCKER_BASE_PATH}/traefik/certs:/var/traefik/certs
+      - ${DOCKER_BASE_PATH}/traefik/logs:/logs
+
+    configs:
+      - source: traefik-static
+        target: /etc/traefik/traefik.yaml
+
+    environment:
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN}
+      TZ: ${TZ}
+
+    labels:
+      - traefik.enable=false
+
+configs:
+  traefik-static:
+    file: ./config/traefik.yaml
+
+networks:
+  proxynet:
+    external: true
