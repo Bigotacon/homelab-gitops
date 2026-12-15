@@ -1,0 +1,13 @@
+# Environment variables and secrets
+.env
+.env.*
+
+# Certificates and private keys
+acme.json
+*-acme.json
+*.pem
+*.key
+
+# Runtime data
+**/certs/
+**/logs/

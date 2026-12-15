@@ -11,7 +11,7 @@ accessLog:
   filePath: /logs/access.log
 
 api:
-  dashboard: false
+  dashboard: true
 
 entryPoints:
   web:
@@ -43,3 +43,4 @@ providers:
   docker:
     exposedByDefault: false
     network: proxynet
+ 
