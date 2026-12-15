@@ -1,0 +1,46 @@
+---
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+
+log:
+  filePath: /logs/traefik.log
+  level: INFO
+
+accessLog:
+  filePath: /logs/access.log
+
+api:
+  dashboard: true
+
+entryPoints:
+  web:
+    address: ":80"
+    http:
+      aliasHeadersStrategy: delete
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+
+  websecure:
+    address: ":443"
+    http:
+      aliasHeadersStrategy: delete
+
+certificatesResolvers:
+  duckdns:
+    acme:
+      caServer: https://acme-v02.api.letsencrypt.org/directory
+      storage: /var/traefik/certs/duckdns-acme.json
+      dnsChallenge:
+        provider: duckdns
+        resolvers:
+          - "1.1.1.1:53"
+          - "1.0.0.1:53"
+
+providers:
+  docker:
+    exposedByDefault: false
+    network: proxynet
+ 
