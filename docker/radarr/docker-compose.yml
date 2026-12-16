@@ -1,0 +1,37 @@
+
+---
+services:
+  radarr:
+    image: lscr.io/linuxserver/radarr:latest
+    container_name: radarr
+    restart: unless-stopped
+
+    networks:
+      - proxynet
+
+    environment:
+      - PUID=${PUID:?Set PUID}
+      - PGID=${PGID:?Set PGID}
+      - TZ=${TZ:?Set TZ}
+
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/radarr/library:/config
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/movies:/data/movies
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
+
+    ports:
+      - "127.0.0.1:7878:7878"
+
+    labels:
+      - traefik.enable=${TRAEFIK_ENABLED:?Set TRAEFIK_ENABLED}
+      - traefik.docker.network=proxynet
+      - traefik.http.services.radarr.loadbalancer.server.port=7878
+      - traefik.http.routers.radarr.rule=Host(`radarr.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.radarr.entrypoints=websecure
+      - traefik.http.routers.radarr.tls=true
+      - traefik.http.routers.radarr.tls.certresolver=duckdns
+      - traefik.http.routers.radarr.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+
+networks:
+  proxynet:
+    external: true
