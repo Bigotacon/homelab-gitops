@@ -1,6 +1,5 @@
 # Environment variables and secrets
 .env
-.env.*
 
 # Certificates and private keys
 acme.json

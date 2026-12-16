@@ -1,0 +1,27 @@
+
+services:
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:latest
+    container_name: prowlarr
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+    volumes:
+      - ${DOCKER_BASE_PATH}/prowlarr/config:/config
+    ports:
+      - "127.0.0.1:9696:9696"
+    networks:
+      - proxynet
+    labels:
+      - "traefik.enable=${TRAEFIK_ENABLED}"
+      - "traefik.docker.network=proxynet"
+      - "traefik.http.routers.prowlarr.rule=Host(`prowlarr.${TRAEFIK_BASE_DOMAIN}`)"
+      - "traefik.http.routers.prowlarr.entrypoints=websecure"
+      - "traefik.http.routers.prowlarr.tls.certresolver=letsencrypt"
+      - "traefik.http.services.prowlarr.loadbalancer.server.port=9696"
+    restart: unless-stopped
+
+networks:
+  proxynet:
+    external: true

@@ -1,0 +1,29 @@
+
+services:
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:latest
+    container_name: sonarr
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+    volumes:
+      - ${DOCKER_BASE_PATH}/sonarr/config:/config
+      - ${MEDIA_PATH}/tv:/tv
+      - ${MEDIA_PATH}/downloads:/downloads
+    networks:
+      - proxynet
+    ports:
+      - "127.0.0.1:8989:8989"
+    labels:
+      - "traefik.enable=${TRAEFIK_ENABLED}"
+      - "traefik.docker.network=proxynet"
+      - "traefik.http.routers.sonarr.rule=Host(`sonarr.${TRAEFIK_BASE_DOMAIN}`)"
+      - "traefik.http.routers.sonarr.entrypoints=websecure"
+      - "traefik.http.routers.sonarr.tls.certresolver=letsencrypt"
+      - "traefik.http.services.sonarr.loadbalancer.server.port=8989"
+    restart: unless-stopped
+
+networks:
+  proxynet:
+    external: true
