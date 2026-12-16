@@ -1,0 +1,46 @@
+---
+services:
+  zerobyte:
+    image: ghcr.io/nicotsx/zerobyte:v0.46.0
+    container_name: zerobyte
+    restart: unless-stopped
+    networks:
+      - proxynet
+    ports:
+      - "127.0.0.1:4096:4096"
+    environment:
+      TZ: ${TZ}
+      APP_SECRET: ${APP_SECRET:?Application secret required}
+      BASE_URL: ${BASE_URL:?Base URL required}
+    volumes:
+      - ${DOCKER_BASE_PATH}/zerobyte:/var/lib/zerobyte
+      - ${DOCKER_BASE_PATH}:/docker:ro
+      - type: bind
+        source: ${RCLONE_CONFIG_PATH:-/var/lib/picaro-house/rclone}
+        target: /root/.config/rclone
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${SYSTEM_BACKUP_PATH:-/var/backups/picaro-house/system}
+        target: /system-backup
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BACKUP_PATH:-/var/backups/picaro-house/restore}
+        target: /backups
+        bind:
+          create_host_path: false
+    labels:
+      - traefik.enable=${TRAEFIK_ENABLED:-false}
+      - traefik.docker.network=proxynet
+      - traefik.http.services.zerobyte.loadbalancer.server.port=4096
+      - traefik.http.routers.zerobyte.rule=Host(`zerobyte.${TRAEFIK_BASE_DOMAIN:-localhost}`)
+      - traefik.http.routers.zerobyte.entrypoints=websecure
+      - traefik.http.routers.zerobyte.tls=true
+      - traefik.http.routers.zerobyte.tls.certresolver=duckdns
+      - traefik.http.routers.zerobyte.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:-localhost}
+
+networks:
+  proxynet:
+    external: true
