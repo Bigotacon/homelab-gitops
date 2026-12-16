@@ -1,0 +1,74 @@
+---
+services:
+  beszel:
+    image: ghcr.io/henrygd/beszel/beszel:0.21.2
+    container_name: beszel
+    restart: unless-stopped
+
+    networks:
+      - proxynet
+
+    environment:
+      TZ: ${TZ:?Set TZ}
+      APP_URL: ${BESZEL_APP_URL:?Set BESZEL_APP_URL}
+      CONTAINER_DETAILS: "false"
+
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/beszel/data:/beszel_data
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/beszel/socket:/beszel_socket
+
+    ports:
+      - "127.0.0.1:8090:8090"
+
+    healthcheck:
+      test: ["CMD", "/beszel", "health", "--url", "http://localhost:8090"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+
+    labels:
+      - traefik.enable=${TRAEFIK_ENABLED:?Set TRAEFIK_ENABLED}
+      - traefik.docker.network=proxynet
+      - traefik.http.services.beszel.loadbalancer.server.port=8090
+      - traefik.http.routers.beszel.rule=Host(`beszel.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.beszel.entrypoints=websecure
+      - traefik.http.routers.beszel.tls=true
+      - traefik.http.routers.beszel.tls.certresolver=duckdns
+      - traefik.http.routers.beszel.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+
+  beszel-agent:
+    image: ghcr.io/henrygd/beszel/beszel-agent:0.21.2
+    container_name: beszel-agent
+    restart: unless-stopped
+    # Linux host networking is needed for G3 network-interface metrics.
+    # The listener is a local Unix socket, not a TCP port.
+    network_mode: host
+    depends_on:
+      beszel:
+        condition: service_healthy
+
+    environment:
+      LISTEN: /beszel_socket/beszel.sock
+      HUB_URL: http://127.0.0.1:8090
+      KEY: "${BESZEL_PUBLIC_KEY:-}"
+      TOKEN: "${BESZEL_ENROLLMENT_TOKEN:-}"
+      FILESYSTEM: "${BESZEL_FILESYSTEM:-}"
+      CONTAINER_DETAILS: "false"
+      DOCKER_IMAGE_CHECK: "false"
+
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/beszel/socket:/beszel_socket
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/beszel/agent_data:/var/lib/beszel-agent
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
+    healthcheck:
+      test: ["CMD", "/agent", "health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+
+networks:
+  proxynet:
+    external: true
