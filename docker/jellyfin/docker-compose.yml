@@ -1,0 +1,37 @@
+---
+services:
+  jellyfin:
+    image: lscr.io/linuxserver/jellyfin@sha256:649412fe26b130d0c1bb534d815f411f9cbf220f4fb4bb1d70b18d1c2a48f760
+    container_name: jellyfin
+    restart: unless-stopped
+
+    networks:
+      - proxynet
+
+    environment:
+      - PUID=${PUID:?Set PUID}
+      - PGID=${PGID:?Set PGID}
+      - TZ=${TZ:?Set TZ}
+
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/jellyfin/library:/config
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/tvshows:/data/tvshows
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/movies:/data/movies
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/music:/data/music
+
+    ports:
+      - "127.0.0.1:8096:8096"
+
+    labels:
+      - traefik.enable=${TRAEFIK_ENABLED:?Set TRAEFIK_ENABLED}
+      - traefik.docker.network=proxynet
+      - traefik.http.services.jellyfin.loadbalancer.server.port=8096
+      - traefik.http.routers.jellyfin.rule=Host(`jellyfin.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.jellyfin.entrypoints=websecure
+      - traefik.http.routers.jellyfin.tls=true
+      - traefik.http.routers.jellyfin.tls.certresolver=duckdns
+      - traefik.http.routers.jellyfin.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+
+networks:
+  proxynet:
+    external: true
