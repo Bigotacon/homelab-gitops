@@ -35,8 +35,7 @@ services:
       start_period: 15s
 
     labels:
-      - traefik.enable=${TRAEFIK_ENABLED:-false}
-      - traefik.docker.network=proxynet
+      - traefik.enable=true
       - traefik.http.services.arcane.loadbalancer.server.port=3552
       - traefik.http.routers.arcane.rule=Host(`arcane.${TRAEFIK_BASE_DOMAIN:-localhost}`)
       - traefik.http.routers.arcane.entrypoints=websecure
