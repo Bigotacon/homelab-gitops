@@ -2,12 +2,18 @@
 
 Music library management. Access https://lidarr.<base-domain> or localhost:8686. Set root folder /data/music and download client paths under /data/downloads. Configure authentication and indexers in the UI. Config persists in DOCKER_BASE_PATH/lidarr/library. Monitor the UI with Uptime Kuma; an in-image health probe has not been verified. [Image documentation](https://docs.linuxserver.io/images/docker-lidarr/).
 
-## Setup
-Create proxynet if missing. Copy .env.example to .env only if absent, replace placeholders and create required host directories. Keep real credentials out of Git. From this directory run:
+Create proxynet if missing and prepare required host directories before deployment. Configure Arcane after PR approval. Verify authentication and functionality locally before production. Back up persistent data before upgrades.
 
-```sh
-docker compose --env-file .env.example config --quiet
-docker compose up -d
-```
+## Configuration
 
-Use local development first; configure Arcane after PR approval. No router forwarding is required for web access on LAN/Tailscale. Verify authentication and functionality before production. Back up persistent data before upgrades.
+1. Copy the environment file (only if .env does not already exist):
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Edit the `.env` file with your specific values. Keep real credentials out of Git.
+
+3. Deploy the service:
+   ```bash
+   docker compose up -d
+   ```
