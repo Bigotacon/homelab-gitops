@@ -62,12 +62,7 @@ case "$ARCHITECTURE" in
         ;;
 esac
 
-# Require an explicit storage choice before making changes.
-MEDIA_PATH=/mnt/media
-if ! mountpoint -q "$MEDIA_PATH" && [[ "${ALLOW_ROOT_MEDIA:-0}" != 1 ]]; then
-    echo "Mount storage at $MEDIA_PATH first, or explicitly set ALLOW_ROOT_MEDIA=1 for root-disk storage."
-    exit 1
-fi
+# Identify application owner.
 APP_USER="${SUDO_USER:-}"
 if [[ -z "$APP_USER" || "$APP_USER" == root ]]; then
     echo "Run sudo from the intended non-root application user."
@@ -223,7 +218,11 @@ new_dir() {
         install -d -m 0750 -o "$owner" -g "$group" "$path"
     fi
 }
-new_dir /docker root root
+if [[ ! -d /docker ]]; then
+    install -d -m 0755 -o root -g root /docker
+fi
+[[ ! -L /docker ]]
+sudo -u "$APP_USER" test -x /docker || { echo 'Application user cannot traverse /docker'; exit 1; }
 for path in arcane arcane/data arcane/projects bookorbit bookorbit/app jellyfin jellyfin/library lidarr lidarr/library prowlarr prowlarr/config qbittorrent qbittorrent/config radarr radarr/library romarr slskd sonarr sonarr/config syncthing; do
     new_dir "/docker/$path" "$PUID" "$PGID"
 done
@@ -231,11 +230,7 @@ done
 for path in beszel beszel/data beszel/socket beszel/agent_data bookorbit/postgres gluetun romm romm/config romm/resources romm/assets romm/database romm-sync-bridge seerr seerr/config traefik traefik/certs traefik/logs zerobyte; do
     new_dir "/docker/$path" root root
 done
-new_dir "$MEDIA_PATH" "$PUID" "$PGID"
-for path in books movies music tv tvshows roms downloads downloads/movies downloads/tvshows downloads/music downloads/incomplete downloads/incomplete/slskd backups; do
-    new_dir "$MEDIA_PATH/$path" "$PUID" "$PGID"
-done
-for path in /docker/arcane/projects /docker/slskd "$MEDIA_PATH/downloads/music" "$MEDIA_PATH/downloads/incomplete/slskd"; do
+for path in /docker/arcane/projects /docker/slskd; do
     if ! sudo -u "$APP_USER" test -w "$path"; then
         echo "Existing directory is not writable by $APP_USER: $path" >&2
         exit 1

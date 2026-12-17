@@ -63,11 +63,11 @@ On the **Featured server snaps** screen, leave every checkbox empty and select *
 
 **Warning:** Confirm the disk model and capacity before accepting storage changes. Installing to the entire OS disk erases Windows and all data on that disk. Back up anything needed first; do not select a media disk. No Docker, Kubernetes, Nextcloud or other optional server packages are needed in the installer. Bootstrap installs our required software.
 
-### 3. First boot and storage
+### 3. First boot
 
 Log in locally, run `hostname -I` to find the LAN IP, then test SSH from another device using `ssh <username>@<LAN-IP>`. Do not forward SSH or application ports on the home router. Once SSH works, the monitor and keyboard can be removed.
 
-Prepare the intended media storage and mount it persistently at `/mnt/media` before bootstrap. Check the disk and mount using `lsblk -f` and `findmnt --mountpoint /mnt/media`. Do not format any existing media disk. If intentionally using the OS disk, use the explicit override described below. Storage formatting and mount configuration are not automated by bootstrap.
+Connect the intended external media drive after installation. Do not format existing media. The storage script below detects a single USB disk with a supported filesystem.
 
 ### 4. Run host bootstrap
 
@@ -81,12 +81,15 @@ git clone https://github.com/Bigotacon/homelab-gitops.git
 cd homelab-gitops
 
 sudo bash scripts/bootstrap.sh
+sudo bash scripts/setup-storage.sh
 ```
 
 > [!IMPORTANT]
-> Ubuntu 26.04 LTS is required. Mount media storage at `/mnt/media` before running bootstrap. If intentionally using the root disk (for example in a disposable VM), run `sudo ALLOW_ROOT_MEDIA=1 bash scripts/bootstrap.sh` instead. Run from the intended non-root application account. Use `sudo docker` for host administration. This script is not yet validated on a fresh VM.
+> Ubuntu 26.04 LTS is required. The storage script requires a single external USB disk with an existing ext4, NTFS or exFAT filesystem. Run from the intended non-root application account. Use `sudo docker` for host administration. This script is not yet validated on a fresh VM.
 
 The bootstrap installs Docker Engine, Compose, Buildx, Tailscale, Git, curl, jq, Chrony, rclone and other system utilities; configures security updates, Docker log rotation, `proxynet`, and host directories. It preserves existing directory ownership and does not deploy applications or configure secrets. Use the printed PUID and PGID in application environment files. Authenticate Tailscale separately with `sudo tailscale up`. On existing hosts, package upgrades and Docker configuration changes may interrupt services; use a maintenance window. Image-managed directory permissions must be verified during deployment testing.
+
+The storage script mounts the selected disk at `/mnt/media`, validates its UUID, configures `/etc/fstab`, and creates media, download and game synchronization directories. It never formats a disk. Verify `findmnt --mountpoint /mnt/media` before deploying media services. Saves and states live at `/mnt/media/sync/saves` and `/mnt/media/sync/states`. Do not start media services if the disk is absent. Both scripts require fresh VM testing.
 
 For an existing Docker host or local development, use the manual steps below. Once the production bootstrap is complete, skip the network creation and repository clone steps below if already completed.
 
