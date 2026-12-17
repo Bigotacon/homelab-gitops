@@ -10,6 +10,11 @@ services:
 
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/syncthing:/var/syncthing
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/sync
+        target: /var/syncthing/sync
+        bind:
+          create_host_path: false
 
     environment:
       PUID: ${PUID:?Set PUID}
