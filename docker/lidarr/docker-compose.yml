@@ -1,0 +1,30 @@
+---
+services:
+  lidarr:
+    image: lscr.io/linuxserver/lidarr:3.1.6.5079-ls53
+    container_name: lidarr
+    restart: unless-stopped
+    networks:
+      - proxynet
+    ports:
+      - "127.0.0.1:8686:8686"
+    environment:
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+      TZ: ${TZ:?Set TZ}
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/lidarr/library:/config
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/music:/data/music
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxynet
+      - traefik.http.services.lidarr.loadbalancer.server.port=8686
+      - traefik.http.routers.lidarr.rule=Host(`lidarr.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.lidarr.entrypoints=websecure
+      - traefik.http.routers.lidarr.tls=true
+      - traefik.http.routers.lidarr.tls.certresolver=duckdns
+
+networks:
+  proxynet:
+    external: true
