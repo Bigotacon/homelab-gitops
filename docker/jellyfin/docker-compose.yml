@@ -2,6 +2,12 @@
 services:
   jellyfin:
     image: lscr.io/linuxserver/jellyfin@sha256:649412fe26b130d0c1bb534d815f411f9cbf220f4fb4bb1d70b18d1c2a48f760
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "-o", "/dev/null", "http://127.0.0.1:8096/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     container_name: jellyfin
     restart: unless-stopped
 

@@ -2,6 +2,12 @@
 services:
   radarr:
     image: lscr.io/linuxserver/radarr:7.0.3.10918-ls331
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "-o", "/dev/null", "http://127.0.0.1:7878/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     container_name: radarr
     restart: unless-stopped
 

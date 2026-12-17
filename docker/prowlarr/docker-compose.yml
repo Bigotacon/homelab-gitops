@@ -2,6 +2,12 @@
 services:
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls172
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "5", "-o", "/dev/null", "http://127.0.0.1:9696/ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
     container_name: prowlarr
     environment:
       PUID: ${PUID}
