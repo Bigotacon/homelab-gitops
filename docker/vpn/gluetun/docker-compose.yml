@@ -4,6 +4,12 @@ services:
     image: qmcgaw/gluetun:v3.40.0
     container_name: gluetun
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "/gluetun-entrypoint healthcheck"]
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
     cap_add:
       - NET_ADMIN
     devices:

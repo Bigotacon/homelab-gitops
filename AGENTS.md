@@ -30,7 +30,7 @@ For local testing, work from a feature branch created from main. In the project 
 
 This is a configuration repository. Prefer fast static validation over a mandatory staging VM or custom integration framework.
 
-- Validate changed Compose files with docker compose --env-file .env.example -f docker-compose.yml config --quiet from each deployable project directory (skip the three VPN component directories and validate docker/vpn instead). Use required-variable syntax for mandatory inputs.
+- Validate changed Compose files with docker compose --env-file .env.example -f docker-compose.yml config --quiet from each deployable project directory (validate docker/vpn as the top-level project; nested VPN components are not standalone projects). Use required-variable syntax for mandatory inputs.
 - Run yamllint, Gitleaks and Trivy where available. Planned GitHub Actions checks apply equally to human and dependency PRs targeting main.
 - Use image-provided health checks where available; otherwise verify the endpoint and command exist before defining a healthcheck. Use service_healthy dependencies only where appropriate within a project.
 - Report checks actually executed, failures and unavailable checks. Static validation is not runtime or integration testing.

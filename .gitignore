@@ -10,3 +10,5 @@ acme.json
 # Runtime data
 **/certs/
 **/logs/
+.env.*
+!.env.example

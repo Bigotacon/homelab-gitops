@@ -65,7 +65,7 @@ Verify Traefik is healthy and check its logs for routing and certificate errors.
 
 Bootstrap [Arcane](docker/arcane/) independently, then configure Git Sync to follow main on the production G3. Configure environment variables and secrets in Arcane outside Git. Develop on short-lived feature branches locally and merge reviewed PRs into main.
 
-Gluetun, qBittorrent and slskd are included in the [VPN project](docker/vpn/README.md); deploy only docker/vpn, not its three components independently.
+Gluetun, qBittorrent and slskd are included in the [VPN project](docker/vpn/README.md); deploy only docker/vpn, not its three nested components independently.
 
 For isolated local testing or manual bootstrap, a service can instead be started
 with Compose. Do not start a second copy of an Arcane-managed project:
@@ -95,7 +95,7 @@ Common variables used by services include:
 
 ```
 homelab-gitops/
-├── docker/                     # One directory per service
+├── docker/                     # One directory per deployable project
 │   ├── traefik/                # Reverse proxy (deploy first)
 │   │   ├── config/
 │   │   │   ├── traefik.yaml    # Static configuration
