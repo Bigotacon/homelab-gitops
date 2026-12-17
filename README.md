@@ -44,10 +44,10 @@ cd homelab-gitops
 sudo bash scripts/bootstrap.sh
 ```
 
-> [!NOTE]
-> The bootstrap script is planned on this feature branch and is not implemented yet. Do not run the final command until it is available.
+> [!IMPORTANT]
+> Ubuntu 26.04 LTS is required. Mount media storage at `/mnt/media` before running bootstrap. If intentionally using the root disk (for example in a disposable VM), run `sudo ALLOW_ROOT_MEDIA=1 bash scripts/bootstrap.sh` instead. Run from the intended non-root application account. Use `sudo docker` for host administration. This script is not yet validated on a fresh VM.
 
-The bootstrap will prepare Docker, Compose, Tailscale, the shared network, and required host directories and permissions. Application deployment and secrets remain separate.
+The bootstrap installs Docker Engine, Compose, Buildx, Tailscale, Git, curl, jq, Chrony, rclone and other system utilities; configures security updates, Docker log rotation, `proxynet`, and host directories. It preserves existing directory ownership and does not deploy applications or configure secrets. Use the printed PUID and PGID in application environment files. Authenticate Tailscale separately with `sudo tailscale up`. On existing hosts, package upgrades and Docker configuration changes may interrupt services; use a maintenance window. Image-managed directory permissions must be verified during deployment testing.
 
 For an existing Docker host or local development, use the manual steps below. Once the production bootstrap is complete, skip the network creation and repository clone steps below if already completed.
 
@@ -126,6 +126,7 @@ homelab-gitops/
 │       ├── docker-compose.yml
 │       ├── .env.example
 │       └── README.md
+├── scripts/bootstrap.sh        # Production host provisioning
 └── AGENTS.md                   # Repository conventions and planned CI/CD policies
 ```
 
