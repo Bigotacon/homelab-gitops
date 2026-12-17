@@ -39,7 +39,7 @@ networks:
 
 ### 2. Ubuntu installer choices
 
-Ubuntu Server is already headless (no desktop environment). Choose the regular server installation, not the minimized variant. Screen names may vary slightly by installer release.
+Ubuntu Server is already headless (no desktop environment). Choose the regular server installation, not the minimized variant. Screen names may vary slightly by installer release. See the [official Ubuntu installation guide](https://ubuntu.com/server/docs/basic-installation/) and [illustrated screen-by-screen installer guide](https://discourse.ubuntu.com/t/screen-by-screen-installer-guide/16690) for visual references.
 
 | Installer screen | Selection |
 |---|---|
@@ -58,6 +58,8 @@ Ubuntu Server is already headless (no desktop environment). Choose the regular s
 | SSH setup | Install OpenSSH server; import your trusted SSH public key if available. Use key authentication and disable password authentication once key access is verified |
 | Featured server snaps / additional software | Select none; continue with Done |
 | Installation complete | Reboot and remove the USB |
+
+On the **Featured server snaps** screen, leave every checkbox empty and select **Done**. This is the optional software selection screen; do not install Docker or other services here. The bootstrap handles those dependencies.
 
 **Warning:** Confirm the disk model and capacity before accepting storage changes. Installing to the entire OS disk erases Windows and all data on that disk. Back up anything needed first; do not select a media disk. No Docker, Kubernetes, Nextcloud or other optional server packages are needed in the installer. Bootstrap installs our required software.
 
