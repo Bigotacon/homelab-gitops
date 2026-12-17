@@ -1,7 +1,7 @@
 ---
 services:
   romm-sync:
-    image: ghcr.io/amn-96/romm_syncthing_sync:v2.5.1
+    image: ghcr.io/amn-96/romm_syncthing_sync:2.7.1@sha256:8346bd40dab5a19bf64955583a30908463c85a51f84ce55a93e76ac9ba0b4fa9
     container_name: romm-sync
     restart: unless-stopped
     networks:
