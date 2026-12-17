@@ -27,7 +27,6 @@ services:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/gluetun:/gluetun
     labels:
       - traefik.enable=true
-      - traefik.docker.network=proxynet
       - traefik.http.services.qbittorrent.loadbalancer.server.port=8081
       - traefik.http.routers.qbittorrent.service=qbittorrent
       - traefik.http.routers.qbittorrent.rule=Host(`qbittorrent.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
