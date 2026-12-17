@@ -18,7 +18,7 @@ Adapted from [locus313/homelab-gitops AGENTS.md](https://github.com/locus313/hom
 
 ## Repository structure
 
-Each docker/<service-name>/ project contains docker-compose.yml, .env.example (all referenced variables with safe placeholders and explanations), and README.md (purpose, setup, access, dependencies, persistent data and exceptions). Related containers may share a project when lifecycle or networking requires it.
+Each docker/<service-name>/ project contains docker-compose.yml, .env.example (all referenced variables with safe placeholders and explanations), and README.md (purpose, setup, access, dependencies, persistent data and exceptions). Related containers may share a project when lifecycle or networking requires it. The VPN project uses native include to retain one Compose file per service; deploy and validate docker/vpn as a unit, not the included components independently.
 
 ## Build and run
 
@@ -30,7 +30,7 @@ For local testing, work from a feature branch created from main. In the project 
 
 This is a configuration repository. Prefer fast static validation over a mandatory staging VM or custom integration framework.
 
-- Validate changed Compose files with docker compose --env-file .env.example -f docker-compose.yml config --quiet from each project directory. Use required-variable syntax for mandatory inputs.
+- Validate changed Compose files with docker compose --env-file .env.example -f docker-compose.yml config --quiet from each deployable project directory (skip the three VPN component directories and validate docker/vpn instead). Use required-variable syntax for mandatory inputs.
 - Run yamllint, Gitleaks and Trivy where available. Planned GitHub Actions checks apply equally to human and dependency PRs targeting main.
 - Use image-provided health checks where available; otherwise verify the endpoint and command exist before defining a healthcheck. Use service_healthy dependencies only where appropriate within a project.
 - Report checks actually executed, failures and unavailable checks. Static validation is not runtime or integration testing.
