@@ -1,7 +1,7 @@
 ---
 services:
   romarr:
-    image: ghcr.io/blizzhacker/romarr:latest
+    image: ghcr.io/blizzhacker/romarr:1.30.1
     container_name: romarr
     restart: unless-stopped
 
