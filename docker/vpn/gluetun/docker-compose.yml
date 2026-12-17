@@ -4,6 +4,12 @@ services:
     image: qmcgaw/gluetun:v3.40.0
     container_name: gluetun
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "/gluetun-entrypoint healthcheck"]
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
     cap_add:
       - NET_ADMIN
     devices:
@@ -20,7 +26,8 @@ services:
       WIREGUARD_PRIVATE_KEY: ${WIREGUARD_PRIVATE_KEY:?Set WIREGUARD_PRIVATE_KEY}
       WIREGUARD_PRESHARED_KEY: ${WIREGUARD_PRESHARED_KEY:?Set WIREGUARD_PRESHARED_KEY}
       WIREGUARD_ADDRESSES: ${WIREGUARD_ADDRESSES:?Set WIREGUARD_ADDRESSES}
-      SERVER_CITIES: ${VPN_SERVER_CITY:?Set VPN_SERVER_CITY}
+      SERVER_COUNTRIES: ${VPN_SERVER_COUNTRIES:-}
+      SERVER_CITIES: ${VPN_SERVER_CITY:-}
       FIREWALL_INPUT_PORTS: "8081,5030"
       FIREWALL_VPN_INPUT_PORTS: "${VPN_INPUT_PORTS:-}"
     volumes:
