@@ -70,7 +70,8 @@ if [[ "$mode" == --full ]]; then
   dc up -d --force-recreate --wait --wait-timeout 180 || fail "Initial project deployment"
 fi
 ready || fail "Health, namespace or VPN egress"
-[[ $(docker inspect -f '{{.Config.Healthcheck.StartPeriod}}' gluetun) == 60000000000 ]] || fail "Expected 60-second startup period"
+period=$(docker inspect -f '{{json .Config.Healthcheck.StartPeriod}}' gluetun)
+[[ "$period" == 60000000000 ]] || fail "Expected 60-second startup period; observed $period"
 storage || fail "Configuration files or slskd permissions"
 before=$(hashes) || fail "Configuration hashes"
 echo "PASS: health, namespace, VPN egress distinct from host, storage, startup period"
@@ -91,6 +92,7 @@ storage || fail "Storage after recreation"
 [[ $(hashes) == "$before" ]] || fail "Configuration contents changed (application may rewrite settings; inspect locally)"
 echo "PASS: full recreation and configuration persistence"
 step=kill-switch
+kill_inconclusive=0
 # Sample a controlled VPN stop using concurrent DNS-independent HTTPS probes.
 # Any successful response during the outage is inconclusive unless it shows host egress.
 control() { docker run --rm --pull never --network container:gluetun curlimages/curl -fsS --max-time 5 -X PUT -H 'Content-Type: application/json' -d "{\"status\":\"$1\"}" http://127.0.0.1:8000/v1/vpn/status; }
@@ -105,11 +107,22 @@ a=0; b=0; wait "$p1" || a=$?; wait "$p2" || b=$?
 control running >/dev/null 2>&1 || true
 if grep -Fxq "ip=$host_ip" "$tmp/q" "$tmp/s"; then rm -rf "$tmp"; fail "Host egress observed"; fi
 rm -rf "$tmp"
-if ((a==0 || b==0)); then fail "Outage sample inconclusive (VPN may already have recovered)"; fi
-echo "PASS: both direct-IP probes blocked during sampled VPN stop"
+if ((a==0 || b==0)); then
+  echo "INCONCLUSIVE: outage sample (VPN may already have recovered)"
+  kill_inconclusive=1
+elif [[ "$a" == 28 && "$b" == 28 ]]; then
+  echo "PASS: both direct-IP probes timed out during sampled VPN stop"
+else
+  echo "INCONCLUSIVE: probe exit codes $a/$b (not both timeouts)"
+  kill_inconclusive=1
+fi
 step=final
 ready || fail "VPN recovery"
 storage || fail "Final storage"
 changed=0
 echo "PASS: final health and VPN recovery"
+if ((kill_inconclusive)); then
+  echo "INCONCLUSIVE: kill switch needs another sample; all other local checks passed"
+  exit 2
+fi
 echo "PASS: local acceptance checks; Arcane redeployment still requires separate verification"
