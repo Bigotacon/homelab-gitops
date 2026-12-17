@@ -38,7 +38,7 @@ This is a configuration repository. Prefer fast static validation over a mandato
 
 ## Docker conventions
 
-Use pinned images, container names matching service names where practical, restart: unless-stopped, persistent volumes, and proxynet for routed services. Set traefik.enable=true explicitly for intended routed services, traefik.docker.network=proxynet where applicable, Host rules using the base-domain variable, websecure, TLS and the correct internal load-balancer port. Inspect existing Traefik configuration rather than guessing resolver names.
+Use pinned images, container names matching service names where practical, restart: unless-stopped, persistent volumes, and proxynet for routed services. Set traefik.enable=true explicitly for intended routed services, use the global proxynet provider default and specify traefik.docker.network only for intentional overrides, Host rules using the base-domain variable, websecure, TLS and the correct internal load-balancer port. Inspect existing Traefik configuration rather than guessing resolver names.
 
 Document exceptions such as VPN namespace sharing (Gluetun with qBittorrent/slskd), peer-to-peer ports (Syncthing), database-only networks and hardware acceleration. Do not attach VPN-dependent clients directly to an alternate network that bypasses their VPN. Keep database ports private.
 
