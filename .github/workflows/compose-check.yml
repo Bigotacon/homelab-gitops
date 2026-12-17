@@ -1,0 +1,34 @@
+name: Compose Check
+
+"on":
+  push:
+    paths:
+      - 'docker/**'
+      - '.github/workflows/compose-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Validate compose files
+        run: |
+          status=0
+          for f in docker/*/docker-compose.yml; do
+            d=$(dirname "$f")
+            if ! (cd "$d" && docker compose --env-file .env.example -f docker-compose.yml config --quiet); then
+              echo "::error file=$f::invalid compose or missing example environment"
+              status=1
+            fi
+          done
+          exit "$status"
