@@ -17,10 +17,10 @@ services:
       - "127.0.0.1:8989:8989"
     labels:
       - "traefik.enable=true"
-      - "traefik.docker.network=proxynet"
       - "traefik.http.routers.sonarr.rule=Host(`sonarr.${TRAEFIK_BASE_DOMAIN}`)"
       - "traefik.http.routers.sonarr.entrypoints=websecure"
-      - "traefik.http.routers.sonarr.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.sonarr.tls=true"
+      - "traefik.http.routers.sonarr.tls.certresolver=duckdns"
       - "traefik.http.services.sonarr.loadbalancer.server.port=8989"
     restart: unless-stopped
 
