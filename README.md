@@ -21,7 +21,7 @@ services:
       - traefik.http.routers.service-name.rule=Host(`service-name.${TRAEFIK_BASE_DOMAIN}`)
       - traefik.http.routers.service-name.entrypoints=websecure
       - traefik.http.routers.service-name.tls=true
-      - traefik.http.routers.service-name.tls.certresolver=cloudns
+      - traefik.http.routers.service-name.tls.certresolver=duckdns
 
 networks:
   proxynet:
@@ -33,7 +33,7 @@ networks:
 ### Prerequisites
 
 - Docker 20.10+ and Docker Compose v2
-- A domain name with DNS manageable via [CloudNS](https://cloudns.net) (for Let's Encrypt DNS-01)
+- A domain name managed via [DuckDNS](https://www.duckdns.org/) (for Let's Encrypt DNS-01)
 - Git
 
 ### 1. Create the shared network
@@ -52,10 +52,10 @@ docker network create proxynet
 Traefik **must be deployed first** — it is the routing and TLS layer every other service depends on.
 
 ```bash
-git clone https://github.com/your-username/homelab-gitops.git
+git clone https://github.com/Bigotacon/homelab-gitops.git
 cd homelab-gitops/docker/traefik
 cp .env.example .env
-# Edit .env: set TRAEFIK_BASE_DOMAIN, CLOUDNS_SUB_AUTH_ID, CLOUDNS_AUTH_PASSWORD
+# Edit .env: set TRAEFIK_BASE_DOMAIN, the DuckDNS token (see the Traefik environment example)
 docker compose up -d
 ```
 
@@ -63,12 +63,7 @@ Verify Traefik is healthy and check its logs for routing and certificate errors.
 
 ### 3. Deploy other services
 
-For the managed environment, bootstrap [Arcane](docker/arcane/) and the
-[dh01 agent](docker/arcane-agent/) independently, then configure Git syncs and
-environment variables through [terraform/arcane](terraform/arcane/README.md).
-Review the plan before enabling a sync and verify the project after applying.
-Portainer's stopped containers, data, and Terraform state remain available for
-rollback; see its [retirement instructions](docker/portainer/README.md).
+Bootstrap [Arcane](docker/arcane/) independently, then configure Git Sync to follow main on the production G3. Configure environment variables and secrets in Arcane outside Git. Develop on short-lived feature branches locally and merge reviewed PRs into main.
 
 For isolated local testing or manual bootstrap, a service can instead be started
 with Compose. Do not start a second copy of an Arcane-managed project:
@@ -91,7 +86,7 @@ Common variables used by services include:
 | `DOCKER_BASE_PATH` | Root path for all service data volumes | `/docker` |
 | `PUID` | Host user ID for file ownership | `1000` |
 | `PGID` | Host group ID for file ownership | `1000` |
-| `TZ` | Timezone — always `America/Los_Angeles` | `America/Los_Angeles` |
+| `TZ` | Timezone — always `America/Chicago` | `America/Chicago` |
 | `TRAEFIK_BASE_DOMAIN` | Base domain used in Traefik routing rules | `home.example.com` |
 
 # Project Structure
@@ -108,21 +103,7 @@ homelab-gitops/
 │       ├── docker-compose.yml
 │       ├── .env.example
 │       └── README.md
-├── terraform/
-│   ├── homelab/                # VMs: ScaleComputing + Proxmox
-│   ├── arcane/                 # Arcane Git syncs and environment variables
-│   ├── modules/
-│   │   ├── portainer-stack/    # Portainer GitOps stack module
-│   │   ├── proxmox-vm/         # Proxmox VM module
-│   ├── templates/              # Starter workspaces
-│   └── test/                   # Module test workspace
-├── docs/
-├── CODING_STANDARDS.md         # Review rules
-├── .github/
-│   ├── workflows/              # CI/CD pipelines
-│   ├── scripts/                # Automation helpers
-│   └── copilot-instructions.md # AI coding guidelines
-└── CHANGELOG.md
+└── AGENTS.md                   # Repository conventions and planned CI/CD policies
 ```
 
 ---
