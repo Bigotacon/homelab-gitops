@@ -28,8 +28,7 @@ services:
       retries: 3
 
     labels:
-      - traefik.enable=${TRAEFIK_ENABLED:?Set TRAEFIK_ENABLED}
-      - traefik.docker.network=proxynet
+      - traefik.enable=true
       - traefik.http.services.beszel.loadbalancer.server.port=8090
       - traefik.http.routers.beszel.rule=Host(`beszel.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
       - traefik.http.routers.beszel.entrypoints=websecure
