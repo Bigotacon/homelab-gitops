@@ -15,6 +15,6 @@ For migration from independent projects, pause downloads, disable their Arcane s
 
 See the [slskd permission troubleshooting guide](slskd/README.md#first-installation-and-permission-troubleshooting) for manual recovery.
 
-Temporary feature-branch acceptance test: pause downloads and disable competing Git Sync operations, then run `bash test-vpn.sh` on the development host. It performs project-wide recreation and restart checks, and attempts recovery on failure. Run `bash test-vpn.sh --check` for read-only checks after Arcane redeployment. Remove the script before merging. Never run targeted Gluetun recreation; use project-wide `docker compose up -d --force-recreate --wait`. Configure Arcane to sync the entire VPN directory and recreate all three containers; verify actual behavior before production. Kill-switch checks are sampled, not proof against every possible leak.
+Never run targeted Gluetun recreation; use project-wide `docker compose up -d --force-recreate --wait`. Configure Arcane to sync the entire VPN directory and recreate all three containers; verify actual behavior before production.
 
 UI ports remain loopback-only on Gluetun; Traefik routes both UIs. No router forwarding required.

@@ -33,7 +33,6 @@ services:
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/gluetun:/gluetun
     labels:
-      - homelab.acceptance-test=arcane-redeploy
       - traefik.enable=true
       - traefik.http.services.qbittorrent.loadbalancer.server.port=8081
       - traefik.http.routers.qbittorrent.service=qbittorrent
