@@ -14,7 +14,7 @@ services:
     networks:
       - proxynet
     labels:
-      - "traefik.enable=${TRAEFIK_ENABLED}"
+      - "traefik.enable=false"
       - "traefik.docker.network=proxynet"
       - "traefik.http.routers.prowlarr.rule=Host(`prowlarr.${TRAEFIK_BASE_DOMAIN}`)"
       - "traefik.http.routers.prowlarr.entrypoints=websecure"

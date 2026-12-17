@@ -1,4 +1,3 @@
-
 ---
 services:
   radarr:
@@ -20,11 +19,8 @@ services:
       - ${MEDIA_PATH:?Set MEDIA_PATH}/movies:/data/movies
       - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
 
-    ports:
-      - "127.0.0.1:7878:7878"
-
     labels:
-      - traefik.enable=${TRAEFIK_ENABLED:?Set TRAEFIK_ENABLED}
+      - traefik.enable=true
       - traefik.docker.network=proxynet
       - traefik.http.services.radarr.loadbalancer.server.port=7878
       - traefik.http.routers.radarr.rule=Host(`radarr.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)

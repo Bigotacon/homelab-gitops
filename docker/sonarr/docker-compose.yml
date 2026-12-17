@@ -16,7 +16,7 @@ services:
     ports:
       - "127.0.0.1:8989:8989"
     labels:
-      - "traefik.enable=${TRAEFIK_ENABLED}"
+      - "traefik.enable=true"
       - "traefik.docker.network=proxynet"
       - "traefik.http.routers.sonarr.rule=Host(`sonarr.${TRAEFIK_BASE_DOMAIN}`)"
       - "traefik.http.routers.sonarr.entrypoints=websecure"

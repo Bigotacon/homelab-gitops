@@ -23,7 +23,7 @@ services:
       - "127.0.0.1:8096:8096"
 
     labels:
-      - traefik.enable=${TRAEFIK_ENABLED:?Set TRAEFIK_ENABLED}
+      - traefik.enable=true
       - traefik.docker.network=proxynet
       - traefik.http.services.jellyfin.loadbalancer.server.port=8096
       - traefik.http.routers.jellyfin.rule=Host(`jellyfin.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
