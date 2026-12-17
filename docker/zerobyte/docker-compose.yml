@@ -15,12 +15,12 @@ services:
     ports:
       - "127.0.0.1:4096:4096"
     environment:
-      TZ: ${TZ}
+      TZ: ${TZ:?Set TZ}
       APP_SECRET: ${APP_SECRET:?Application secret required}
       BASE_URL: ${BASE_URL:?Base URL required}
     volumes:
-      - ${DOCKER_BASE_PATH}/zerobyte:/var/lib/zerobyte
-      - ${DOCKER_BASE_PATH}:/docker:ro
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/zerobyte:/var/lib/zerobyte
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}:/docker:ro
       - type: bind
         source: ${RCLONE_CONFIG_PATH:-/var/lib/picaro-house/rclone}
         target: /root/.config/rclone
@@ -40,11 +40,11 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.services.zerobyte.loadbalancer.server.port=4096
-      - traefik.http.routers.zerobyte.rule=Host(`zerobyte.${TRAEFIK_BASE_DOMAIN:-localhost}`)
+      - traefik.http.routers.zerobyte.rule=Host(`zerobyte.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
       - traefik.http.routers.zerobyte.entrypoints=websecure
       - traefik.http.routers.zerobyte.tls=true
       - traefik.http.routers.zerobyte.tls.certresolver=duckdns
-      - traefik.http.routers.zerobyte.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:-localhost}
+      - traefik.http.routers.zerobyte.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
 
 networks:
   proxynet:

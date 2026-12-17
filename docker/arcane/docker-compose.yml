@@ -13,19 +13,19 @@ services:
       - "127.0.0.1:3552:3552"
 
     environment:
-      - ARCANE_APP_URL=${ARCANE_APP_URL}
+      - ARCANE_APP_URL=${ARCANE_APP_URL:?Set ARCANE_APP_URL}
       - ARCANE_ENCRYPTION_KEY=${ARCANE_ENCRYPTION_KEY:?Encryption key required}
-      - ARCANE_PROJECTS_DIRECTORY=${ARCANE_PROJECTS_PATH}
+      - ARCANE_PROJECTS_DIRECTORY=${ARCANE_PROJECTS_PATH:?Set ARCANE_PROJECTS_PATH}
       - ARCANE_TRUSTED_PROXIES=${ARCANE_TRUSTED_PROXIES:-}
       - ARCANE_FILE_PERM=0600
-      - PUID=${PUID}
-      - PGID=${PGID}
-      - TZ=${TZ}
+      - PUID=${PUID:?Set PUID}
+      - PGID=${PGID:?Set PGID}
+      - TZ=${TZ:?Set TZ}
 
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ${DOCKER_BASE_PATH}/arcane/data:/app/data
-      - ${ARCANE_PROJECTS_PATH}:${ARCANE_PROJECTS_PATH}
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/arcane/data:/app/data
+      - ${ARCANE_PROJECTS_PATH:?Set ARCANE_PROJECTS_PATH}:${ARCANE_PROJECTS_PATH:?Set ARCANE_PROJECTS_PATH}
 
     healthcheck:
       test: ["CMD", "./arcane", "health", "--timeout", "2s"]
@@ -37,11 +37,11 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.services.arcane.loadbalancer.server.port=3552
-      - traefik.http.routers.arcane.rule=Host(`arcane.${TRAEFIK_BASE_DOMAIN:-localhost}`)
+      - traefik.http.routers.arcane.rule=Host(`arcane.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
       - traefik.http.routers.arcane.entrypoints=websecure
       - traefik.http.routers.arcane.tls=true
       - traefik.http.routers.arcane.tls.certresolver=duckdns
-      - traefik.http.routers.arcane.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:-localhost}
+      - traefik.http.routers.arcane.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
 
 networks:
   proxynet:
