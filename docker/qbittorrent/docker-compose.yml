@@ -1,0 +1,16 @@
+---
+services:
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:5.1.2
+    container_name: qbittorrent
+    restart: unless-stopped
+    network_mode: "container:gluetun"
+    environment:
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+      TZ: ${TZ:?Set TZ}
+      WEBUI_PORT: "8081"
+      TORRENTING_PORT: ${QBITTORRENT_PORT:?Set QBITTORRENT_PORT}
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/qbittorrent/config:/config
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
