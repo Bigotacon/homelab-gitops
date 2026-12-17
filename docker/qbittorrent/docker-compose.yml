@@ -4,7 +4,11 @@ services:
     image: lscr.io/linuxserver/qbittorrent:5.1.2
     container_name: qbittorrent
     restart: unless-stopped
-    network_mode: "container:gluetun"
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
     environment:
       PUID: ${PUID:?Set PUID}
       PGID: ${PGID:?Set PGID}
