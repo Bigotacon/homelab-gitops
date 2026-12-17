@@ -28,6 +28,29 @@ networks:
     external: true
 ```
 
+## Installation
+
+### Fresh Ubuntu Server (production)
+
+Install the minimum prerequisites, clone the repository, and run the host bootstrap:
+
+```bash
+sudo apt update
+sudo apt install -y git ca-certificates
+
+git clone https://github.com/Bigotacon/homelab-gitops.git
+cd homelab-gitops
+
+sudo bash scripts/bootstrap.sh
+```
+
+> [!NOTE]
+> The bootstrap script is planned on this feature branch and is not implemented yet. Do not run the final command until it is available.
+
+The bootstrap will prepare Docker, Compose, Tailscale, the shared network, and required host directories and permissions. Application deployment and secrets remain separate.
+
+For an existing Docker host or local development, use the manual steps below. Once the production bootstrap is complete, skip the network creation and repository clone steps below if already completed.
+
 ## Getting Started
 
 ### Prerequisites
