@@ -1,0 +1,87 @@
+---
+services:
+  gluetun:
+    image: qmcgaw/gluetun:v3.40.0
+    container_name: gluetun
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    networks:
+      - proxynet
+    ports:
+      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:5030:5030"
+    environment:
+      TZ: ${TZ:?Set TZ}
+      VPN_SERVICE_PROVIDER: airvpn
+      VPN_TYPE: wireguard
+      WIREGUARD_PRIVATE_KEY: ${WIREGUARD_PRIVATE_KEY:?Set WIREGUARD_PRIVATE_KEY}
+      WIREGUARD_PRESHARED_KEY: ${WIREGUARD_PRESHARED_KEY:?Set WIREGUARD_PRESHARED_KEY}
+      WIREGUARD_ADDRESSES: ${WIREGUARD_ADDRESSES:?Set WIREGUARD_ADDRESSES}
+      SERVER_CITIES: ${VPN_SERVER_CITY:?Set VPN_SERVER_CITY}
+      FIREWALL_INPUT_PORTS: "8081,5030"
+      FIREWALL_VPN_INPUT_PORTS: "${VPN_INPUT_PORTS:-}"
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/gluetun:/gluetun
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxynet
+      - traefik.http.services.qbittorrent.loadbalancer.server.port=8081
+      - traefik.http.routers.qbittorrent.service=qbittorrent
+      - traefik.http.routers.qbittorrent.rule=Host(`qbittorrent.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.qbittorrent.entrypoints=websecure
+      - traefik.http.routers.qbittorrent.tls=true
+      - traefik.http.routers.qbittorrent.tls.certresolver=duckdns
+      - traefik.http.services.slskd.loadbalancer.server.port=5030
+      - traefik.http.routers.slskd.service=slskd
+      - traefik.http.routers.slskd.rule=Host(`slskd.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.slskd.entrypoints=websecure
+      - traefik.http.routers.slskd.tls=true
+      - traefik.http.routers.slskd.tls.certresolver=duckdns
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:5.1.2
+    container_name: qbittorrent
+    restart: unless-stopped
+    network_mode: service:gluetun
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    environment:
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+      TZ: ${TZ:?Set TZ}
+      WEBUI_PORT: "8081"
+      TORRENTING_PORT: ${QBITTORRENT_PORT:?Set QBITTORRENT_PORT}
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/qbittorrent/config:/config
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
+  slskd:
+    image: slskd/slskd:0.26.2
+    container_name: slskd
+    restart: unless-stopped
+    network_mode: service:gluetun
+    depends_on:
+      gluetun:
+        condition: service_healthy
+        restart: true
+    user: "${PUID:?Set PUID}:${PGID:?Set PGID}"
+    environment:
+      TZ: ${TZ:?Set TZ}
+      SLSKD_SLSK_USERNAME: ${SLSKD_SLSK_USERNAME:?Set SLSKD_SLSK_USERNAME}
+      SLSKD_SLSK_PASSWORD: ${SLSKD_SLSK_PASSWORD:?Set SLSKD_SLSK_PASSWORD}
+      SLSKD_USERNAME: ${SLSKD_USERNAME:?Set SLSKD_USERNAME}
+      SLSKD_PASSWORD: ${SLSKD_PASSWORD:?Set SLSKD_PASSWORD}
+      SLSKD_SLSK_LISTEN_PORT: ${SLSKD_PORT:?Set SLSKD_PORT}
+      SLSKD_DOWNLOADS_DIR: /data/downloads/music
+      SLSKD_INCOMPLETE_DIR: /data/downloads/incomplete/slskd
+      SLSKD_REMOTE_CONFIGURATION: "false"
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/slskd:/app
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
+
+networks:
+  proxynet:
+    external: true
