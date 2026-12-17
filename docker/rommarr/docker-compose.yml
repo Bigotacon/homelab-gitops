@@ -1,0 +1,33 @@
+---
+services:
+  romarr:
+    image: ghcr.io/blizzhacker/romarr:latest
+    container_name: romarr
+    restart: unless-stopped
+
+    networks:
+      - proxynet
+
+    ports:
+      - "127.0.0.1:6868:6868"
+
+    environment:
+      TZ: ${TZ}
+
+    volumes:
+      - ${DOCKER_BASE_PATH}/romarr:/config
+      - ${ROMS_PATH}:/roms
+      - ${DOWNLOADS_PATH}:/downloads
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxynet"
+      - "traefik.http.routers.romarr.rule=Host(`romarr.${TRAEFIK_BASE_DOMAIN}`)"
+      - "traefik.http.routers.romarr.entrypoints=websecure"
+      - "traefik.http.routers.romarr.tls=true"
+      - "traefik.http.routers.romarr.tls.certresolver=duckdns"
+      - "traefik.http.services.romarr.loadbalancer.server.port=6868"
+
+networks:
+  proxynet:
+    external: true
