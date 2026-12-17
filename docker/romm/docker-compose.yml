@@ -7,6 +7,7 @@ services:
 
     networks:
       - proxynet
+      - romm-internal
 
     ports:
       - "127.0.0.1:8080:8080"
@@ -40,6 +41,7 @@ services:
 
     labels:
       - "traefik.enable=true"
+      - "traefik.docker.network=proxynet"
       - "traefik.http.routers.romm.rule=Host(`romm.${TRAEFIK_BASE_DOMAIN}`)"
       - "traefik.http.routers.romm.entrypoints=websecure"
       - "traefik.http.routers.romm.tls=true"
@@ -52,7 +54,7 @@ services:
     restart: unless-stopped
 
     networks:
-      - proxynet
+      - romm-internal
 
     environment:
       TZ: ${TZ}
@@ -75,3 +77,5 @@ services:
 networks:
   proxynet:
     external: true
+  romm-internal:
+    internal: true
