@@ -4,18 +4,18 @@ services:
     image: lscr.io/linuxserver/prowlarr:3.1.0.5799-ls172
     container_name: prowlarr
     environment:
-      PUID: ${PUID}
-      PGID: ${PGID}
-      TZ: ${TZ}
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+      TZ: ${TZ:?Set TZ}
     volumes:
-      - ${DOCKER_BASE_PATH}/prowlarr/config:/config
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/prowlarr/config:/config
     ports:
       - "127.0.0.1:9696:9696"
     networks:
       - proxynet
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.prowlarr.rule=Host(`prowlarr.${TRAEFIK_BASE_DOMAIN}`)"
+      - "traefik.http.routers.prowlarr.rule=Host(`prowlarr.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)"
       - "traefik.http.routers.prowlarr.entrypoints=websecure"
       - "traefik.http.routers.prowlarr.tls=true"
       - "traefik.http.routers.prowlarr.tls.certresolver=duckdns"

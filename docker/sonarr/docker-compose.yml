@@ -4,20 +4,20 @@ services:
     image: lscr.io/linuxserver/sonarr:4.0.20.3014-ls9
     container_name: sonarr
     environment:
-      PUID: ${PUID}
-      PGID: ${PGID}
-      TZ: ${TZ}
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+      TZ: ${TZ:?Set TZ}
     volumes:
-      - ${DOCKER_BASE_PATH}/sonarr/config:/config
-      - ${MEDIA_PATH}/tv:/tv
-      - ${MEDIA_PATH}/downloads:/downloads
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/sonarr/config:/config
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/tv:/tv
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/downloads
     networks:
       - proxynet
     ports:
       - "127.0.0.1:8989:8989"
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.sonarr.rule=Host(`sonarr.${TRAEFIK_BASE_DOMAIN}`)"
+      - "traefik.http.routers.sonarr.rule=Host(`sonarr.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)"
       - "traefik.http.routers.sonarr.entrypoints=websecure"
       - "traefik.http.routers.sonarr.tls=true"
       - "traefik.http.routers.sonarr.tls.certresolver=duckdns"

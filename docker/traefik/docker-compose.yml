@@ -14,20 +14,20 @@ services:
 
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      - ${DOCKER_BASE_PATH}/traefik/certs:/var/traefik/certs
-      - ${DOCKER_BASE_PATH}/traefik/logs:/logs
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/traefik/certs:/var/traefik/certs
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/traefik/logs:/logs
 
     configs:
       - source: traefik-static
         target: /etc/traefik/traefik.yaml
 
     environment:
-      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN}
-      TZ: ${TZ}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:?Set DUCKDNS_TOKEN}
+      TZ: ${TZ:?Set TZ}
 
     labels:
       - traefik.enable=true
-      - traefik.http.routers.traefik.rule=Host(`traefik.${TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.traefik.rule=Host(`traefik.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
       - traefik.http.routers.traefik.entrypoints=websecure
       - traefik.http.routers.traefik.tls=true
       - traefik.http.routers.traefik.tls.certresolver=duckdns

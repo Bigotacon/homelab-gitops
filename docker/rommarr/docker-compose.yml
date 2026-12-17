@@ -12,16 +12,16 @@ services:
       - "127.0.0.1:6868:6868"
 
     environment:
-      TZ: ${TZ}
+      TZ: ${TZ:?Set TZ}
 
     volumes:
-      - ${DOCKER_BASE_PATH}/romarr:/config
-      - ${ROMS_PATH}:/roms
-      - ${DOWNLOADS_PATH}:/downloads
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romarr:/config
+      - ${ROMS_PATH:?Set ROMS_PATH}:/roms
+      - ${DOWNLOADS_PATH:?Set DOWNLOADS_PATH}:/downloads
 
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.romarr.rule=Host(`romarr.${TRAEFIK_BASE_DOMAIN}`)"
+      - "traefik.http.routers.romarr.rule=Host(`romarr.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)"
       - "traefik.http.routers.romarr.entrypoints=websecure"
       - "traefik.http.routers.romarr.tls=true"
       - "traefik.http.routers.romarr.tls.certresolver=duckdns"

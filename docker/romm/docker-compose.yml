@@ -13,7 +13,7 @@ services:
       - "127.0.0.1:8080:8080"
 
     environment:
-      TZ: ${TZ}
+      TZ: ${TZ:?Set TZ}
       DB_HOST: romm-db
       DB_NAME: romm
       DB_USER: romm-user
@@ -29,10 +29,10 @@ services:
       STEAMGRIDDB_API_KEY: ${STEAMGRIDDB_API_KEY:-}
 
     volumes:
-      - ${DOCKER_BASE_PATH}/romm/config:/romm/config
-      - ${DOCKER_BASE_PATH}/romm/resources:/romm/resources
-      - ${DOCKER_BASE_PATH}/romm/assets:/romm/assets
-      - ${MEDIA_PATH}/roms:/romm/library
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romm/config:/romm/config
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romm/resources:/romm/resources
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romm/assets:/romm/assets
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/roms:/romm/library
 
     depends_on:
       romm-db:
@@ -42,7 +42,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.docker.network=proxynet"
-      - "traefik.http.routers.romm.rule=Host(`romm.${TRAEFIK_BASE_DOMAIN}`)"
+      - "traefik.http.routers.romm.rule=Host(`romm.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)"
       - "traefik.http.routers.romm.entrypoints=websecure"
       - "traefik.http.routers.romm.tls=true"
       - "traefik.http.routers.romm.tls.certresolver=duckdns"
@@ -57,14 +57,14 @@ services:
       - romm-internal
 
     environment:
-      TZ: ${TZ}
+      TZ: ${TZ:?Set TZ}
       MARIADB_ROOT_PASSWORD: ${ROMM_DB_ROOT_PASSWORD:?Database root password required}
       MARIADB_DATABASE: romm
       MARIADB_USER: romm-user
       MARIADB_PASSWORD: ${ROMM_DB_PASSWORD:?Database password required}
 
     volumes:
-      - ${DOCKER_BASE_PATH}/romm/database:/var/lib/mysql
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romm/database:/var/lib/mysql
 
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
