@@ -61,3 +61,13 @@ Prefer Docker health checks, Arcane Auto-Heal, Uptime Kuma and Beszel for runtim
 ## Adding a service
 
 Create the three project files together, verify upstream image documentation and pinned version, document dependencies and access, validate configuration, and open a PR. Configure Arcane only after approval. Report any missing prerequisites or untested behavior.
+
+## Local troubleshooting
+
+- Gordon AI may be used for local Docker diagnostics.
+- Follow all repository conventions in AGENTS.md.
+- Review proposed commands before execution.
+- Never modify production through Gordon.
+- Persist configuration changes through Git.
+- Do not enable automatic command approval.
+- Do not use AI as a substitute for deterministic CI checks.
