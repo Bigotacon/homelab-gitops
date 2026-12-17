@@ -46,7 +46,6 @@ services:
       - no-new-privileges:true
     labels:
       - traefik.enable=true
-      - traefik.docker.network=proxynet
       - traefik.http.services.bookorbit.loadbalancer.server.port=3000
       - traefik.http.routers.bookorbit.rule=Host(`bookorbit.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
       - traefik.http.routers.bookorbit.entrypoints=websecure
