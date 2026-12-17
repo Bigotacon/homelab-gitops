@@ -1,0 +1,79 @@
+---
+services:
+  app:
+    image: ghcr.io/bookorbit/bookorbit:3.13.0
+    container_name: bookorbit
+    restart: unless-stopped
+    init: true
+    networks:
+      - proxynet
+      - database
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: bookorbit
+      POSTGRES_DB: bookorbit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      SETUP_BOOTSTRAP_TOKEN: ${SETUP_BOOTSTRAP_TOKEN:?Set SETUP_BOOTSTRAP_TOKEN}
+      APP_URL: https://bookorbit.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+      TZ: ${TZ:?Set TZ}
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+      LIBRARY_BROWSE_ROOT: /books
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/books:/books
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/bookorbit/app:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxynet
+      - traefik.http.services.bookorbit.loadbalancer.server.port=3000
+      - traefik.http.routers.bookorbit.rule=Host(`bookorbit.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.bookorbit.entrypoints=websecure
+      - traefik.http.routers.bookorbit.tls=true
+      - traefik.http.routers.bookorbit.tls.certresolver=duckdns
+  postgres:
+    image: pgvector/pgvector:pg18-trixie
+    container_name: bookorbit-db
+    restart: unless-stopped
+    networks:
+      - database
+    environment:
+      POSTGRES_USER: bookorbit
+      POSTGRES_DB: bookorbit
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/bookorbit/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bookorbit -d bookorbit"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+networks:
+  proxynet:
+    external: true
+  database:
+    internal: true
