@@ -4,4 +4,18 @@ Independent VPN project for qBittorrent and slskd. Create proxynet and ensure /d
 
 If Gluetun is recreated, recreate both dependent clients after it is healthy; separate Compose projects cannot use cross-project depends_on. Verify VPN egress and kill switch before use. Persistent data: DOCKER_BASE_PATH/gluetun.
 
-Copy .env.example to .env if absent, fill real values locally, and run `docker compose --env-file .env.example config --quiet` before local `docker compose up -d`. Never commit secrets. Configure Arcane as a separate project after review.
+## Configuration
+
+1. Copy the environment file (only if .env does not already exist):
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Edit the `.env` file with your specific values. Keep real credentials out of Git.
+
+3. Deploy the service:
+   ```bash
+   docker compose up -d
+   ```
+
+Configure Arcane as a separate project after review.
