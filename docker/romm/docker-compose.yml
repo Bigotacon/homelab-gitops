@@ -1,7 +1,7 @@
 ---
 services:
   romm:
-    image: rommapp/romm:latest
+    image: rommapp/romm:5.5.2
     container_name: romm
     restart: unless-stopped
 
@@ -49,7 +49,7 @@ services:
       - "traefik.http.services.romm.loadbalancer.server.port=8080"
 
   romm-db:
-    image: mariadb:11
+    image: mariadb:11.8.10
     container_name: romm-db
     restart: unless-stopped
 
