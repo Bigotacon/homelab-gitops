@@ -13,6 +13,8 @@ sudo chown -R 1000:1000 /docker/qbittorrent/config /docker/slskd /mnt/media/down
 
 For migration from independent projects, pause downloads, disable their Arcane syncs if configured, validate the new configuration with docker compose config -q from this directory, and verify existing bind mounts match the new environment. Remove only the three old containers (not volumes or host directories) with docker rm -f qbittorrent slskd gluetun. Then run docker compose up -d --wait. Do not run this migration on a production host without approval.
 
-Run bash test-vpn.sh for read-only smoke checks (uses the already cached temporary curlimages/curl image). With downloads paused, bash test-vpn.sh --recovery also restarts and recreates Gluetun using Compose and checks automatic recovery. No test framework or permanent test container is installed. A failure stops the test; recover with docker compose up -d --force-recreate --wait. The test checks matching egress, not a full kill-switch test. Unexpected daemon-level restarts and Arcane include support still need verification.
+See the [slskd permission troubleshooting guide](../slskd/README.md#first-installation-and-permission-troubleshooting) for manual recovery.
+
+Temporary feature-branch acceptance test (remove before merging to main): run bash test-vpn.sh for read-only smoke checks (uses the already cached temporary curlimages/curl image). With downloads paused, bash test-vpn.sh --recovery also restarts and recreates Gluetun using Compose and checks automatic recovery. No test framework or permanent test container is installed. A failure stops the test; recover with docker compose up -d --force-recreate --wait. The test checks matching egress, not a full kill-switch test. Unexpected daemon-level restarts and Arcane include support still need verification.
 
 UI ports remain loopback-only on Gluetun; Traefik routes both UIs. No router forwarding required.
