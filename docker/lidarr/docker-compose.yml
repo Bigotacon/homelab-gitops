@@ -18,7 +18,6 @@ services:
       - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
     labels:
       - traefik.enable=true
-      - traefik.docker.network=proxynet
       - traefik.http.services.lidarr.loadbalancer.server.port=8686
       - traefik.http.routers.lidarr.rule=Host(`lidarr.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
       - traefik.http.routers.lidarr.entrypoints=websecure

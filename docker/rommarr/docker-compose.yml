@@ -21,7 +21,6 @@ services:
 
     labels:
       - "traefik.enable=true"
-      - "traefik.docker.network=proxynet"
       - "traefik.http.routers.romarr.rule=Host(`romarr.${TRAEFIK_BASE_DOMAIN}`)"
       - "traefik.http.routers.romarr.entrypoints=websecure"
       - "traefik.http.routers.romarr.tls=true"

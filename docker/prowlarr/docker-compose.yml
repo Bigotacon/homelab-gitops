@@ -14,11 +14,11 @@ services:
     networks:
       - proxynet
     labels:
-      - "traefik.enable=false"
-      - "traefik.docker.network=proxynet"
+      - "traefik.enable=true"
       - "traefik.http.routers.prowlarr.rule=Host(`prowlarr.${TRAEFIK_BASE_DOMAIN}`)"
       - "traefik.http.routers.prowlarr.entrypoints=websecure"
-      - "traefik.http.routers.prowlarr.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.prowlarr.tls=true"
+      - "traefik.http.routers.prowlarr.tls.certresolver=duckdns"
       - "traefik.http.services.prowlarr.loadbalancer.server.port=9696"
     restart: unless-stopped
 

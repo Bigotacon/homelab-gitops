@@ -33,7 +33,6 @@ services:
           create_host_path: false
     labels:
       - traefik.enable=true
-      - traefik.docker.network=proxynet
       - traefik.http.services.zerobyte.loadbalancer.server.port=4096
       - traefik.http.routers.zerobyte.rule=Host(`zerobyte.${TRAEFIK_BASE_DOMAIN:-localhost}`)
       - traefik.http.routers.zerobyte.entrypoints=websecure

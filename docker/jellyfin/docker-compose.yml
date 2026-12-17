@@ -24,7 +24,6 @@ services:
 
     labels:
       - traefik.enable=true
-      - traefik.docker.network=proxynet
       - traefik.http.services.jellyfin.loadbalancer.server.port=8096
       - traefik.http.routers.jellyfin.rule=Host(`jellyfin.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
       - traefik.http.routers.jellyfin.entrypoints=websecure

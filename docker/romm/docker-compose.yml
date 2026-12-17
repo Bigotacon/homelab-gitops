@@ -40,7 +40,6 @@ services:
 
     labels:
       - "traefik.enable=true"
-      - "traefik.docker.network=proxynet"
       - "traefik.http.routers.romm.rule=Host(`romm.${TRAEFIK_BASE_DOMAIN}`)"
       - "traefik.http.routers.romm.entrypoints=websecure"
       - "traefik.http.routers.romm.tls=true"

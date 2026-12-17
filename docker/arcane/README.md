@@ -43,3 +43,7 @@ the current mode when updating `.env.global`, so set the existing
 Arcane has access to the Docker socket, equivalent to administrative access
 to the host. Restrict access to its UI and API. Do not enable its automatic
 image updates while Watchtower manages the same containers.
+
+## Traefik routing
+
+The arcane web interface is routed through the shared external `proxynet` network using HTTPS and the `duckdns` certificate resolver. Set `TRAEFIK_BASE_DOMAIN` to the host environment's domain. Routing is enabled in Compose; `TRAEFIK_ENABLED` is no longer used. Restrict access to trusted users and networks.

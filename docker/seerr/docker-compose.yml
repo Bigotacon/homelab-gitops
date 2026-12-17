@@ -13,11 +13,11 @@ services:
     ports:
       - "127.0.0.1:5055:5055"
     labels:
-      - "traefik.enable=${TRAEFIK_ENABLED}"
-      - "traefik.docker.network=proxynet"
+      - "traefik.enable=true"
       - "traefik.http.routers.seerr.rule=Host(`seerr.${TRAEFIK_BASE_DOMAIN}`)"
       - "traefik.http.routers.seerr.entrypoints=websecure"
-      - "traefik.http.routers.seerr.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.seerr.tls=true"
+      - "traefik.http.routers.seerr.tls.certresolver=duckdns"
       - "traefik.http.services.seerr.loadbalancer.server.port=5055"
     healthcheck:
       test: wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/settings/public || exit 1
