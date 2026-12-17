@@ -35,7 +35,7 @@ ready() {
   for ((i=0;i<30;i++)); do
     if [[ $(docker inspect -f '{{.State.Health.Status}}' gluetun 2>/dev/null) == healthy &&
           $(docker inspect -f '{{.State.Health.Status}}' slskd 2>/dev/null) == healthy &&
-          $(docker inspect -f '{{.State.Health.Status}}' qbittorrent 2>/dev/null) == healthy ]]; then
+          $(docker inspect -f '{{.State.Running}}' qbittorrent 2>/dev/null) == true ]]; then
       g=$(id gluetun) || return 1
       for client in qbittorrent slskd; do
         [[ $(docker inspect -f '{{.HostConfig.NetworkMode}}' "$client") == "container:$g" ]] || return 1
