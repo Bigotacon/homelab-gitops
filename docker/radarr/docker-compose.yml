@@ -21,7 +21,6 @@ services:
 
     labels:
       - traefik.enable=true
-      - traefik.docker.network=proxynet
       - traefik.http.services.radarr.loadbalancer.server.port=7878
       - traefik.http.routers.radarr.rule=Host(`radarr.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
       - traefik.http.routers.radarr.entrypoints=websecure
