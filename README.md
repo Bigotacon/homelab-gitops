@@ -30,7 +30,44 @@ networks:
 
 ## Installation
 
-### Fresh Ubuntu Server (production)
+### 1. Download Ubuntu Server and prepare installation media
+
+- Download **Ubuntu Server 26.04 LTS (amd64 / Intel or AMD 64-bit)** from [Ubuntu Server downloads](https://ubuntu.com/download/server). Use the latest 26.04 point release, not Ubuntu Desktop or 26.10.
+- Verify the ISO checksum against SHA256SUMS from [Ubuntu releases](https://releases.ubuntu.com/).
+- On Windows, use [Rufus](https://rufus.ie/) to write the ISO to an empty USB drive (8 GB or larger). Select the correct USB device; writing the image erases it. Use UEFI/GPT if prompted and follow the image writer's recommended ISO settings.
+- Connect Ethernet, a monitor and keyboard to the G3. Boot from the USB using the firmware boot menu. For a test VM, attach the ISO as virtual optical media instead.
+
+### 2. Ubuntu installer choices
+
+Ubuntu Server is already headless (no desktop environment). Choose the regular server installation, not the minimized variant. Screen names may vary slightly by installer release.
+
+| Installer screen | Selection |
+|---|---|
+| Boot menu | Try or Install Ubuntu Server |
+| Language / keyboard | English / US, or your preference |
+| Installer update | Update if offered |
+| Installation type | Ubuntu Server (standard); leave third-party drivers unchecked unless required |
+| Network | Wired Ethernet, automatic DHCP; reserve the IP on the router afterward |
+| Proxy | Blank |
+| Ubuntu mirror | Default; allow the mirror check to finish |
+| Guided storage | Select the intended OS NVMe only; use entire disk for a dedicated fresh server |
+| LVM | Leave enabled if offered; review the logical volume size and expand it if needed before confirming |
+| Disk encryption | Off for unattended reboot unless you have a separate unlock plan |
+| Profile | Hostname `homelab-prod`, your own non-root admin username (e.g. `josh`), strong password |
+| Ubuntu Pro | Skip for now |
+| SSH setup | Install OpenSSH server; import your trusted SSH public key if available. Use key authentication and disable password authentication once key access is verified |
+| Featured server snaps / additional software | Select none; continue with Done |
+| Installation complete | Reboot and remove the USB |
+
+**Warning:** Confirm the disk model and capacity before accepting storage changes. Installing to the entire OS disk erases Windows and all data on that disk. Back up anything needed first; do not select a media disk. No Docker, Kubernetes, Nextcloud or other optional server packages are needed in the installer. Bootstrap installs our required software.
+
+### 3. First boot and storage
+
+Log in locally, run `hostname -I` to find the LAN IP, then test SSH from another device using `ssh <username>@<LAN-IP>`. Do not forward SSH or application ports on the home router. Once SSH works, the monitor and keyboard can be removed.
+
+Prepare the intended media storage and mount it persistently at `/mnt/media` before bootstrap. Check the disk and mount using `lsblk -f` and `findmnt --mountpoint /mnt/media`. Do not format any existing media disk. If intentionally using the OS disk, use the explicit override described below. Storage formatting and mount configuration are not automated by bootstrap.
+
+### 4. Run host bootstrap
 
 Install the minimum prerequisites, clone the repository, and run the host bootstrap:
 
