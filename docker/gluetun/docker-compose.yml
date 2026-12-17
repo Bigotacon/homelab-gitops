@@ -1,0 +1,46 @@
+---
+services:
+  gluetun:
+    image: qmcgaw/gluetun:v3.40.0
+    container_name: gluetun
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    networks:
+      - proxynet
+    ports:
+      - "127.0.0.1:8081:8081"
+      - "127.0.0.1:5030:5030"
+    environment:
+      TZ: ${TZ:?Set TZ}
+      VPN_SERVICE_PROVIDER: airvpn
+      VPN_TYPE: wireguard
+      WIREGUARD_PRIVATE_KEY: ${WIREGUARD_PRIVATE_KEY:?Set WIREGUARD_PRIVATE_KEY}
+      WIREGUARD_PRESHARED_KEY: ${WIREGUARD_PRESHARED_KEY:?Set WIREGUARD_PRESHARED_KEY}
+      WIREGUARD_ADDRESSES: ${WIREGUARD_ADDRESSES:?Set WIREGUARD_ADDRESSES}
+      SERVER_CITIES: ${VPN_SERVER_CITY:?Set VPN_SERVER_CITY}
+      FIREWALL_INPUT_PORTS: "8081,5030"
+      FIREWALL_VPN_INPUT_PORTS: "${VPN_INPUT_PORTS:-}"
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/gluetun:/gluetun
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxynet
+      - traefik.http.services.qbittorrent.loadbalancer.server.port=8081
+      - traefik.http.routers.qbittorrent.service=qbittorrent
+      - traefik.http.routers.qbittorrent.rule=Host(`qbittorrent.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.qbittorrent.entrypoints=websecure
+      - traefik.http.routers.qbittorrent.tls=true
+      - traefik.http.routers.qbittorrent.tls.certresolver=duckdns
+      - traefik.http.services.slskd.loadbalancer.server.port=5030
+      - traefik.http.routers.slskd.service=slskd
+      - traefik.http.routers.slskd.rule=Host(`slskd.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.slskd.entrypoints=websecure
+      - traefik.http.routers.slskd.tls=true
+      - traefik.http.routers.slskd.tls.certresolver=duckdns
+
+networks:
+  proxynet:
+    external: true

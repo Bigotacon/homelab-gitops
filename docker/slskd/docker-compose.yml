@@ -1,0 +1,21 @@
+---
+services:
+  slskd:
+    image: slskd/slskd:0.26.2
+    container_name: slskd
+    restart: unless-stopped
+    network_mode: "container:gluetun"
+    user: "${PUID:?Set PUID}:${PGID:?Set PGID}"
+    environment:
+      TZ: ${TZ:?Set TZ}
+      SLSKD_SLSK_USERNAME: ${SLSKD_SLSK_USERNAME:?Set SLSKD_SLSK_USERNAME}
+      SLSKD_SLSK_PASSWORD: ${SLSKD_SLSK_PASSWORD:?Set SLSKD_SLSK_PASSWORD}
+      SLSKD_USERNAME: ${SLSKD_USERNAME:?Set SLSKD_USERNAME}
+      SLSKD_PASSWORD: ${SLSKD_PASSWORD:?Set SLSKD_PASSWORD}
+      SLSKD_SLSK_LISTEN_PORT: ${SLSKD_PORT:?Set SLSKD_PORT}
+      SLSKD_DOWNLOADS_DIR: /data/downloads/music
+      SLSKD_INCOMPLETE_DIR: /data/downloads/incomplete/slskd
+      SLSKD_REMOTE_CONFIGURATION: "false"
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/slskd:/app
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
