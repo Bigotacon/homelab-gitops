@@ -3,7 +3,7 @@
 set -Eeuo pipefail
 cd "$(dirname "$0")"
 mode=${1:---full}
-case "$mode" in --full|--check) ;; *) echo "Usage: bash test-vpn.sh [--check]"; exit 2;; esac
+case "$mode" in --full|--check|--arcane) ;; *) echo "Usage: bash test-vpn.sh [--check|--arcane]"; exit 2;; esac
 services=(gluetun qbittorrent slskd)
 changed=0
 step=preflight
@@ -75,6 +75,31 @@ period=$(docker inspect -f '{{json .Config.Healthcheck.StartPeriod}}' gluetun)
 storage || fail "Configuration files or slskd permissions"
 before=$(hashes) || fail "Configuration hashes"
 echo "PASS: health, namespace, VPN egress distinct from host, storage, startup period"
+if [[ "$mode" == --arcane ]]; then
+  step=arcane
+  old=(); for s in "${services[@]}"; do old+=("$(id "$s")"); done
+  echo "READY: original IDs captured; waiting up to 10 minutes for Arcane Git Sync"
+  for ((attempt=0;attempt<120;attempt++)); do
+    all_new=1
+    for i in "${!services[@]}"; do
+      current=$(id "${services[i]}" 2>/dev/null) || { all_new=0; continue; }
+      [[ "$current" != "${old[i]}" ]] || all_new=0
+    done
+    if ((all_new)); then
+      ready || fail "Arcane redeployment connectivity"
+      storage || fail "Arcane storage"
+      [[ $(hashes) == "$before" ]] || fail "Configuration contents changed; inspect locally"
+      echo "PASS: Arcane recreated all three containers; VPN and storage verified"
+      exit 0
+    fi
+    sleep 5
+  done
+  for i in "${!services[@]}"; do
+    current=$(id "${services[i]}" 2>/dev/null || true)
+    if [[ -n "$current" && "$current" != "${old[i]}" ]]; then echo "${services[i]}: recreated"; else echo "${services[i]}: not confirmed recreated"; fi
+  done
+  fail "Arcane did not recreate all three containers within the observation window"
+fi
 if [[ "$mode" == --check ]]; then echo "PASS: read-only checks (does not establish recreation occurred)"; exit 0; fi
 step=restart
 old_q=$(docker inspect -f '{{.State.StartedAt}}' qbittorrent)
