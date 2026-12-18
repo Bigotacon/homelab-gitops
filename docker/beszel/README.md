@@ -1,6 +1,6 @@
 # Beszel
 
-Host monitoring hub and agent. Configure the agent key and enrollment token in the local environment.
+Host monitoring hub. The [agent](../beszel-agent/) is an independent optional deployment. Do not deploy it until enrolled.
 
 Copy `.env.example` to a local `.env` if absent and configure host-specific values. Persistent application data is under `DOCKER_BASE_PATH`.
 
