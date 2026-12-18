@@ -9,6 +9,8 @@ services:
     ports:
       - "127.0.0.1:8082:8080"
     environment:
+      SAVE_SYNC_FOLDER: /syncdata/saves
+      STATE_SYNC_FOLDER: /syncdata/states
       ROMM_URL: ${ROMM_URL:?Set ROMM_URL}
       ROMM_AUTH_TYPE: api
       ROMM_API_TOKEN: ${ROMM_API_TOKEN:?Set ROMM_API_TOKEN}
@@ -27,7 +29,12 @@ services:
       - ./platform_mapping.yaml:/config/platform_mapping.yaml:ro
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romm-sync-bridge:/data
     labels:
-      - traefik.enable=false
+      - traefik.enable=true
+      - traefik.http.routers.romm-sync.rule=Host(`romm-sync.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.romm-sync.entrypoints=websecure
+      - traefik.http.routers.romm-sync.tls=true
+      - traefik.http.routers.romm-sync.tls.certresolver=duckdns
+      - traefik.http.services.romm-sync.loadbalancer.server.port=8080
 
 networks:
   proxynet:
