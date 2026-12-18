@@ -2,10 +2,9 @@ name: YAML Lint
 
 "on":
   push:
-    paths:
-      - '**/*.yml'
-      - '**/*.yaml'
-      - '.github/.yamllint'
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
