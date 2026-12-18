@@ -1,4 +1,9 @@
 # homelab-gitops
+
+## B2G (Batch to Git)
+
+B2G is an optional troubleshooting and operational workflow invoked explicitly by the user. It combines agreed tasks and verification into one batch, displays live progress, and publishes a sanitized report to [Bigotacon/b2g](https://github.com/Bigotacon/b2g) for review. Keep credentials, raw logs, backups and private application data local. Never publish diagnostic reports to this infrastructure repository. B2G does not authorize unrelated changes, destructive operations or automatic merges. Normal service onboarding and PR work do not require B2G.
+
 ## Standard service pattern
 Most services follow this Docker Compose structure:
 ```yaml
