@@ -32,12 +32,7 @@ services:
       TZ: ${TZ:?Set TZ}
 
     labels:
-      - traefik.enable=true
-      - traefik.http.routers.traefik.rule=Host(`traefik.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
-      - traefik.http.routers.traefik.entrypoints=websecure
-      - traefik.http.routers.traefik.tls=true
-      - traefik.http.routers.traefik.tls.certresolver=duckdns
-      - traefik.http.routers.traefik.service=api@internal
+      - traefik.enable=false
 
 configs:
   traefik-static:

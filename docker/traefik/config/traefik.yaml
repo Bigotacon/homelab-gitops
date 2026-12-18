@@ -10,9 +10,6 @@ log:
 accessLog:
   filePath: /logs/access.log
 
-api:
-  dashboard: true
-
 ping:
   entryPoint: traefik
 

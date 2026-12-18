@@ -2,9 +2,9 @@ name: Compose Check
 
 "on":
   push:
-    paths:
-      - 'docker/**'
-      - '.github/workflows/compose-check.yml'
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
