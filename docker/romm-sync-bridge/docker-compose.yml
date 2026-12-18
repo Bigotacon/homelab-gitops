@@ -24,8 +24,8 @@ services:
       PUSH_ONLY: "true"
       TZ: ${TZ:?Set TZ}
     volumes:
-      - ${SAVE_SYNC_FOLDER:?Set SAVE_SYNC_FOLDER}:/syncdata/saves:ro
-      - ${STATE_SYNC_FOLDER:?Set STATE_SYNC_FOLDER}:/syncdata/states:ro
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/sync/saves:/syncdata/saves:ro
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/sync/states:/syncdata/states:ro
       - ./platform_mapping.yaml:/config/platform_mapping.yaml:ro
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romm-sync-bridge:/data
     labels:

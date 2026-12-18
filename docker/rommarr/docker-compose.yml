@@ -16,8 +16,8 @@ services:
 
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romarr:/config
-      - ${ROMS_PATH:?Set ROMS_PATH}:/roms
-      - ${DOWNLOADS_PATH:?Set DOWNLOADS_PATH}:/downloads
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/roms:/roms
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/downloads
 
     labels:
       - "traefik.enable=true"
