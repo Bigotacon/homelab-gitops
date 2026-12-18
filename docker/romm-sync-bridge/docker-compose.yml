@@ -21,11 +21,11 @@ services:
       SYNC_MODE: watch
       FULL_INITIAL_SYNC: "true"
       FORCE_PUSH_SYNC: "false"
-      PUSH_ONLY: "true"
+      PUSH_ONLY: "false"
       TZ: ${TZ:?Set TZ}
     volumes:
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/sync/saves:/syncdata/saves:ro
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/sync/states:/syncdata/states:ro
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/sync/saves:/syncdata/saves
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/sync/states:/syncdata/states
       - ./platform_mapping.yaml:/config/platform_mapping.yaml:ro
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romm-sync-bridge:/data
     labels:
