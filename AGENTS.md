@@ -24,17 +24,17 @@ Each docker/<service-name>/ project contains docker-compose.yml, .env.example (a
 
 Create proxynet once per host with docker network create proxynet if absent. Bootstrap Traefik and Arcane independently. Configure Arcane Git Sync and environment variables through Arcane; do not start a duplicate copy of an Arcane-managed project.
 
-For local testing, work from a feature branch created from main. In the project directory, copy .env.example to .env only if .env does not exist, fill in local values, and run docker compose up -d. Never overwrite local secrets.
+For local testing, work from a feature branch created from main. In the project directory, copy .env.example to .env only if .env does not exist, fill in local values, and use `docker compose --env-file ../../.env --env-file .env up -d`. Supply both environment files to every Compose command requiring interpolation, including `ps` and `config`. Never overwrite local secrets.
 
 ## Testing and CI
 
 This is a configuration repository. Prefer fast static validation over a mandatory staging VM or custom integration framework.
 
 - Validate changed Compose files with docker compose --env-file .env.example -f docker-compose.yml config --quiet from each deployable project directory (validate docker/vpn as the top-level project; nested VPN components are not standalone projects). Use required-variable syntax for mandatory inputs.
-- Run yamllint, Gitleaks and Trivy where available. Planned GitHub Actions checks apply equally to human and dependency PRs targeting main.
+- Run yamllint, Gitleaks and Trivy where available. Existing GitHub Actions checks apply equally to human and dependency PRs targeting main.
 - Use image-provided health checks where available; otherwise verify the endpoint and command exist before defining a healthcheck. Use service_healthy dependencies only where appropriate within a project.
 - Report checks actually executed, failures and unavailable checks. Static validation is not runtime or integration testing.
-- Runtime access is read-only by default. Ask for approval before host-changing commands, including restarts, deployments and restores.
+- Runtime access is read-only by default. An explicitly requested deployment or B2G repair authorizes routine host changes within its stated scope; otherwise ask before host changes. Always obtain explicit approval for destructive operations, restores and production changes.
 
 ## Docker conventions
 
@@ -50,7 +50,7 @@ When changing Compose variables, update .env.example and README. When changing i
 
 Create short-lived feature branches from main. Use Conventional Commits: type(scope): description (e.g. feat(docker/jellyfin): add health check). Open PRs to main and require static checks and manual merge approval. Do not enable automatic merging. Arcane deploys main after approved merges.
 
-Use Renovate instead of Dependabot. Planned configuration inherits config:best-practices, pins digests, delays ordinary patch updates 3 days, minor updates 7 days and major updates 14 days with dashboard approval. Expedite confirmed urgent security fixes; do not assume Renovate detects every container CVE. Verify registry timestamp support. Review release notes and migration requirements before merging.
+Use Renovate instead of Dependabot. Inspect the actual Renovate configuration before claiming policies are active. Intended configuration inherits config:best-practices, pins digests, delays ordinary patch updates 3 days, minor updates 7 days and major updates 14 days with dashboard approval. Expedite confirmed urgent security fixes; do not assume Renovate detects every container CVE. Verify registry timestamp support. Review release notes and migration requirements before merging.
 
 Retain automated changelog generation on main, following the upstream changelog workflow/script pattern where applicable. Avoid duplicate entries and workflow loops; do not allow changelog automation to bypass approval for deployment changes. Changelog automation is planned until implemented and verified.
 
@@ -61,3 +61,16 @@ Prefer Docker health checks, Arcane Auto-Heal, Uptime Kuma and Beszel for runtim
 ## Adding a service
 
 Create the three project files together, verify upstream image documentation and pinned version, document dependencies and access, validate configuration, and open a PR. Configure Arcane only after approval. Report any missing prerequisites or untested behavior.
+
+## Operational lessons and B2G (Batch to Git)
+
+- Inspect the actual repository and running service before generating files or changing anything. Check Git tracking separately from directory existence; ignored files may be present. Inspect image, Compose project/service ownership, mounts, ports, networks and relevant image documentation.
+- Existing healthy service: adopt its configuration, preserve its data and ownership, and use normal Compose reconciliation only when applying changes. Do not rename, remove, move or replace a working installation merely to onboard it. New service: configure, validate, deploy and verify. Broken service: diagnose and make the smallest necessary repair.
+- Prefer native Compose, Arcane and application UI features. No permanent custom scripts without approval; retain the two approved G3 provisioning scripts. Do not introduce a migration, framework or unrelated refactor as part of onboarding.
+- B2G is the default for multi-step operational work: batch all agreed tasks, show live progress, continue independent checks when possible, and stop only for genuine blockers or destructive decisions. Avoid repeated inspection rounds and routine confirmation prompts.
+- Publish only sanitized diagnostic summaries to Bigotacon/b2g, never to this infrastructure repository or its branches. Keep raw logs, inspect JSON, credentials, local environment files, backups and temporary scripts outside the repository and out of public reports. Retrieve reports directly rather than asking the user to paste large outputs. Preserve local reports if publishing fails.
+- Keep copyable commands free of nested Markdown fences; use correct WSL versus PowerShell syntax and explicit working directories.
+- Create the three project files together using established conventions. Document the actual development URL alongside portable configuration examples. Check service-specific requirements rather than copying web-app assumptions: Pi-hole DNS needs appropriate LAN access and port-conflict checks; agent connectivity and permissions must follow the actual agent documentation.
+- Verify static CI checks (compose, lint, secrets, images), container health, expected endpoint responses including legitimate redirects, and persistent storage. Trivy is currently advisory for vulnerability findings; a passing scan is not proof of no vulnerabilities. Healthchecks do not prove functional integration or automatically restart unhealthy containers.
+- Distinguish repository onboarding, runtime deployment and application configuration. Use native UI for routine setup, monitors and notifications. Uptime Kuma installation alone does not establish monitoring or alert delivery; verify those separately. Do not claim unperformed checks passed.
+- Keep the repository clean: no backup directories, diagnostic reports, runtime data or temporary test scripts. Report blockers and remaining work explicitly. Local development uses feature branches and manual Compose; production uses main and planned Arcane Git Sync. No permanent dev branch.
