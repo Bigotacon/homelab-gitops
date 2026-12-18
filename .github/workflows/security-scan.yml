@@ -1,0 +1,49 @@
+name: Security Scan
+
+"on":
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e  # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
+
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Collect Compose images
+        run: |
+          set -eo pipefail
+          for f in docker/*/docker-compose.yml; do
+            d=$(dirname "$f")
+            (cd "$d" && docker compose --env-file .env.example config --images)
+          done | sort -u > "$RUNNER_TEMP/compose-images.txt"
+      - name: Install Trivy and scan Compose configuration
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: docker
+          scanners: misconfig
+          exit-code: '0'
+      - name: Scan Compose images
+        run: |
+          set -eo pipefail
+          while IFS= read -r image; do
+            trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 0 "$image"
+          done < "$RUNNER_TEMP/compose-images.txt"
