@@ -1,7 +1,7 @@
 ---
 services:
   zerobyte:
-    image: ghcr.io/nicotsx/zerobyte:v0.46.0
+    image: ghcr.io/nicotsx/zerobyte:v0.46.0@sha256:6716f979d7bdc5116943304171a86cc2b6292d667ea7c4cdda31953fa5c3f96d
     healthcheck:
       test: ["CMD", "wget", "-q", "-T", "5", "-O", "/dev/null", "http://127.0.0.1:4096/"]
       interval: 30s
