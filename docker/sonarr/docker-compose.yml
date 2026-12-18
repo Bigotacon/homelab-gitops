@@ -14,8 +14,8 @@ services:
       TZ: ${TZ:?Set TZ}
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/sonarr/config:/config
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/tvshows:/tv
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/downloads
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/tvshows:/data/tvshows
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
     networks:
       - proxynet
     ports:
