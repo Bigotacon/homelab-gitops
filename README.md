@@ -144,6 +144,29 @@ docker compose up -d
 
 ## Configuration
 
+### Shared host environment (local development)
+
+Copy the root `.env.example` to `.env` once per machine. Set paths to the actual host storage. Examples:
+
+| Host | DOCKER_BASE_PATH | MEDIA_PATH |
+|---|---|---|
+| Windows gaming PC (WSL) | /mnt/c/DockerData | /mnt/e/Media |
+| Windows laptop (WSL) | /mnt/c/DockerData | /mnt/c/Media |
+| Ubuntu production | /docker | /mnt/media |
+
+These are example paths, not migration instructions. Existing application data must be backed up and migrated before changing its bind source.
+
+Keep application-specific settings and secrets in each project's ignored `.env`. Remove duplicate shared keys from those local files after verifying their values. Compose reads the shared file first, then the project file; exported shell variables take precedence over both. From a top-level project directory:
+
+```bash
+docker compose --env-file ../../.env --env-file .env config --quiet
+docker compose --env-file ../../.env --env-file .env up -d
+```
+
+For VPN, run these commands from `docker/vpn`, not its included service directories. Included Compose files must resolve variables from the parent project; validate before deployment.
+
+Existing project `.env.example` files remain complete standalone examples for CI and Arcane. In production, configure the same shared values in Arcane's project environment settings (and project-specific secrets separately); do not assume Arcane automatically loads the repository root file. Never commit real environment files. Do not run plain `docker compose up` after removing shared keys from local project files.
+
 ### Common environment variables
 
 Common variables used by services include:
