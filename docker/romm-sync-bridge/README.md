@@ -21,3 +21,8 @@ Create proxynet if missing and verify existing save folders before deployment. C
    ```bash
    docker compose up -d
    ```
+
+
+### Shared media storage
+
+Set `MEDIA_PATH` for the host environment. Media bind mounts are derived from this directory. Keep application configuration storage separate.

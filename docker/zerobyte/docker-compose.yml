@@ -33,7 +33,7 @@ services:
         bind:
           create_host_path: false
       - type: bind
-        source: ${BACKUP_PATH:-/var/backups/picaro-house/restore}
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/backups
         target: /backups
         bind:
           create_host_path: false
