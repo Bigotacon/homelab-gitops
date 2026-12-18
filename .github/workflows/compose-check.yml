@@ -32,3 +32,24 @@ jobs:
             fi
           done
           exit "$status"
+
+      - name: Validate registry image availability
+        run: |
+          set -euo pipefail
+          images=$(mktemp)
+          trap 'rm -f "$images"' EXIT
+          for f in docker/*/docker-compose.yml; do
+            d=$(dirname "$f")
+            (cd "$d" && docker compose --env-file .env.example -f docker-compose.yml config --images) >> "$images"
+          done
+          sort -u "$images" -o "$images"
+          test -s "$images"
+          status=0
+          while IFS= read -r image; do
+            echo "Checking $image"
+            if ! docker buildx imagetools inspect "$image" >/dev/null; then
+              echo "::error::Registry inspection failed for $image"
+              status=1
+            fi
+          done < "$images"
+          exit "$status"
