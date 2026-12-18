@@ -26,7 +26,7 @@ services:
       DB_PASSWD: ${ROMM_DB_PASSWORD:?ROMM database password required}
       ROMM_AUTH_SECRET_KEY: ${ROMM_AUTH_SECRET_KEY:?ROMM secret required}
       ROMM_DB_DRIVER: mariadb
-      # Metadata providers - The Chef's Choice
+      # Metadata providers - The Chef's Choice + HowLongToBeat
       HASHEOUS_API_ENABLED: "true"
       IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:?Set IGDB_CLIENT_ID}
       IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:?Set IGDB_CLIENT_SECRET}
