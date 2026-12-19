@@ -1,7 +1,7 @@
 ---
 services:
   lidarr:
-    image: lscr.io/linuxserver/lidarr:3.1.6.5079-ls53
+    image: lscr.io/linuxserver/lidarr:3.1.6.5079-ls53@sha256:840da67c4cb3994238e3d05002851a0ff8f311eb0a37e622720b1e909ee987c9
     healthcheck:
       test: ["CMD", "curl", "-fsS", "--max-time", "5", "-o", "/dev/null", "http://127.0.0.1:8686/ping"]
       interval: 30s

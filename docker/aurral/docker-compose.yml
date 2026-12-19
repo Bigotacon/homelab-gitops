@@ -1,7 +1,7 @@
 ---
 services:
   aurral:
-    image: ghcr.io/lklynet/aurral:3.4.1
+    image: ghcr.io/lklynet/aurral:3.4.1@sha256:1e516567425226bbb61adb770c8746170c576b1e401f6cb7c2f973f200868399
     healthcheck:
       test:
         - CMD

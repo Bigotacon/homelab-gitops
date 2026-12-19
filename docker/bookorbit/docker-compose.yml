@@ -1,7 +1,7 @@
 ---
 services:
   app:
-    image: ghcr.io/bookorbit/bookorbit:3.13.0
+    image: ghcr.io/bookorbit/bookorbit:3.13.0@sha256:35efa51e56a50dc37df2d864da497395f3900cf8dd747ce8d8dc12e721b3d898
     container_name: bookorbit
     restart: unless-stopped
     init: true
@@ -62,7 +62,7 @@ services:
       - traefik.http.routers.bookorbit.tls=true
       - traefik.http.routers.bookorbit.tls.certresolver=duckdns
   postgres:
-    image: pgvector/pgvector:pg18-trixie
+    image: pgvector/pgvector:pg18-trixie@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
     container_name: bookorbit-db
     restart: unless-stopped
     networks:
