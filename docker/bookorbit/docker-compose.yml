@@ -31,6 +31,7 @@ services:
         condition: service_healthy
     volumes:
       - ${MEDIA_PATH:?Set MEDIA_PATH}/books:/books
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/bookorbit/app:/data
     read_only: true
     tmpfs:
