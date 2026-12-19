@@ -6,14 +6,12 @@ Access localhost:5030 or the configured Traefik hostname. Configure separate Sou
 
 ## First installation and permission troubleshooting
 
-slskd runs as the configured PUID:PGID, not root. Before starting the VPN project, create its writable directories on the Docker host. For the default Linux paths and UID/GID 1000:
-
-```bash
-sudo mkdir -p /docker/slskd /mnt/media/downloads/music /mnt/media/downloads/incomplete/slskd
-sudo chown -R 1000:1000 /docker/slskd /mnt/media/downloads/music /mnt/media/downloads/incomplete/slskd
-```
-
-Use the actual DOCKER_BASE_PATH, MEDIA_PATH, PUID and PGID from the VPN project's environment. On an existing installation, stop slskd from the VPN project before changing ownership. Do not recursively change ownership of the entire shared media tree.
+slskd runs as the configured PUID:PGID. Verify the disk UUID and `MEDIA_PATH`
+using the [G3 storage guide](../../../README.md#5-prepare-and-verify-external-media).
+Check access to `${DOCKER_BASE_PATH}/slskd`, `${MEDIA_PATH}/downloads/music` and
+`${MEDIA_PATH}/downloads/incomplete/slskd`. The G3 scripts prepare these paths.
+If correcting permissions, stop the VPN project first and restrict changes to
+the affected directories. Do not change ownership recursively across shared media.
 
 If slskd reports that /app is owned by root or that download directories are missing, inspect the actual bind mounts:
 
@@ -24,8 +22,8 @@ docker inspect slskd --format '{{range .Mounts}}{{println .Source "->" .Destinat
 After correcting the host directories, run from docker/vpn:
 
 ```bash
-docker compose up -d slskd
-docker compose logs --tail 30 slskd
+docker compose --env-file ../../.env --env-file .env up -d --wait
+docker compose --env-file ../../.env --env-file .env logs --tail 30 slskd
 ```
 
 Check that slskd starts and connects to Soulseek. On Windows-backed mounts, Linux ownership changes may not behave as expected; these instructions were verified for the WSL Linux filesystem, not Windows NTFS mounts.

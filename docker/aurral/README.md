@@ -41,8 +41,10 @@ git switch main
 git pull --ff-only origin main
 (
   . ./.env
-  mkdir -p "${DOCKER_BASE_PATH:?}/aurral/config" "${MEDIA_PATH:?}/downloads/aurral"
-  test -d "${MEDIA_PATH:?}/music"
+  # G3 provisioning prepares these paths. Check the mounted UUID first.
+  test -w "${DOCKER_BASE_PATH:?}/aurral/config" &&
+    test -w "${MEDIA_PATH:?}/downloads/aurral" &&
+    test -d "${MEDIA_PATH:?}/music"
 )
 docker network inspect proxynet >/dev/null || docker network create proxynet
 cd docker/aurral

@@ -22,4 +22,8 @@ services:
       SLSKD_REMOTE_CONFIGURATION: "false"
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/slskd:/app
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads
+        target: /data/downloads
+        bind:
+          create_host_path: false

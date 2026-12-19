@@ -26,8 +26,17 @@ services:
 
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/aurral/config:/config
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/music:/data/music:ro
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads/aurral:/data/downloads/aurral
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/music
+        target: /data/music
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads/aurral
+        target: /data/downloads/aurral
+        bind:
+          create_host_path: false
 
     labels:
       - traefik.enable=true

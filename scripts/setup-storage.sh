@@ -20,11 +20,8 @@ fi
 
 # Configure execution logging.
 LOG_DIR="/var/log/picaro-house"
-LOG_FILE="$LOG_DIR/storage-$(date +%Y%m%d-%H%M%S).log"
-
 install -d -m 0750 "$LOG_DIR"
-touch "$LOG_FILE"
-chmod 0640 "$LOG_FILE"
+LOG_FILE="$(mktemp "$LOG_DIR/storage-$(date +%Y%m%d-%H%M%S)-XXXXXX.log")"
 
 exec > >(tee -a "$LOG_FILE") 2>&1
 
@@ -47,6 +44,7 @@ MEDIA_DIRECTORIES=(
     tvshows
     tv
     backups
+    downloads/aurral
     downloads/movies
     downloads/tvshows
     downloads/music
@@ -70,6 +68,11 @@ fi
 USER_ID="$(id -u "$STORAGE_USER")"
 GROUP_ID="$(id -g "$STORAGE_USER")"
 
+if [[ "$USER_ID" == 0 || "$GROUP_ID" == 0 ]]; then
+    echo "ERROR: Choose a non-root application account and group." >&2
+    exit 1
+fi
+
 echo "User: $STORAGE_USER"
 echo "UID: $USER_ID"
 echo "GID: $GROUP_ID"
@@ -77,7 +80,7 @@ echo "GID: $GROUP_ID"
 # Verify required commands.
 echo "=== VERIFYING DEPENDENCIES ==="
 
-for cmd in lsblk blkid findmnt jq mount mountpoint flock runuser udevadm; do
+for cmd in lsblk blkid findmnt jq mount umount mountpoint flock runuser udevadm; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
         echo "ERROR: Required command not found: $cmd"
         echo "Run bootstrap.sh before configuring storage."
@@ -227,33 +230,35 @@ case "$FILESYSTEM" in
         ;;
 esac
 
-FSTAB_OPTIONS="$MOUNT_OPTIONS,nofail,x-systemd.device-timeout=10s"
-
+# Order the mount attempt before Docker without making the daemon require the disk.
+# Every MEDIA_PATH bind must also disable host-path creation.
+LEGACY_OPTIONS="$MOUNT_OPTIONS,nofail,x-systemd.device-timeout=10s"
+FSTAB_OPTIONS="$LEGACY_OPTIONS,x-systemd.before=docker.service"
 FSTAB_ENTRY="UUID=$UUID $MOUNT_POINT $MOUNT_TYPE $FSTAB_OPTIONS 0 $FSCK_PASS"
+LEGACY_ENTRY="UUID=$UUID $MOUNT_POINT $MOUNT_TYPE $LEGACY_OPTIONS 0 $FSCK_PASS"
+MARKER="# Picaro House external media storage"
 
-# Check for conflicting persistent mount entries.
 echo "=== CHECKING EXISTING STORAGE CONFIGURATION ==="
-
-EXISTING_ENTRY="$(
-    awk -v target="$MOUNT_POINT" '
-        $1 !~ /^#/ && $2 == target {
-            print
-        }
-    ' "$FSTAB_FILE"
-)"
-
+if [[ ! -f "$FSTAB_FILE" || -L "$FSTAB_FILE" ]]; then
+    echo "ERROR: Expected a regular /etc/fstab file."
+    exit 1
+fi
+EXISTING_ENTRY="$(awk -v target="$MOUNT_POINT" '$1 !~ /^#/ && $2 == target {print}' "$FSTAB_FILE")"
+UPDATE_FSTAB=true
 if [[ -n "$EXISTING_ENTRY" ]]; then
-    NORMALIZED_ENTRY="$(awk '{$1=$1; print}' <<< "$EXISTING_ENTRY")"
-
-    if [[ "$NORMALIZED_ENTRY" != "$FSTAB_ENTRY" ]]; then
-        echo "ERROR: Conflicting mount configuration found."
-        echo "Existing: $EXISTING_ENTRY"
-        echo "Expected: $FSTAB_ENTRY"
-        echo "Review /etc/fstab before proceeding."
+    if [[ "$(awk '{$1=$1; print}' <<< "$EXISTING_ENTRY")" == "$FSTAB_ENTRY" ]]; then
+        UPDATE_FSTAB=false
+    elif [[ "$EXISTING_ENTRY" == "$LEGACY_ENTRY" ]] &&
+        awk -v marker="$MARKER" -v old="$LEGACY_ENTRY" '
+            prev == marker && $0 == old { found = 1 }
+            { prev = $0 }
+            END { exit !found }
+        ' "$FSTAB_FILE"; then
+        echo "Upgrading the previous Picaro House entry for this drive."
+    else
+        echo "ERROR: Conflicting mount configuration for $MOUNT_POINT. Review /etc/fstab."
         exit 1
     fi
-
-    echo "Persistent mount configuration already exists."
 fi
 
 # Refuse to configure the same UUID at another mount point.
@@ -267,9 +272,24 @@ OTHER_FSTAB_ENTRY="$(
 
 if [[ -n "$OTHER_FSTAB_ENTRY" ]]; then
     echo "ERROR: This UUID is configured at another mount point."
-    echo "$OTHER_FSTAB_ENTRY"
     exit 1
 fi
+
+# Never unmount a pre-existing mount or a replacement mounted by another process.
+NEW_MOUNT_ID=""
+TEMP_FSTAB=""
+cleanup() {
+    local status=$?
+    if [[ -n "$TEMP_FSTAB" ]]; then rm -f -- "$TEMP_FSTAB"; fi
+    if (( status != 0 )) && [[ -n "$NEW_MOUNT_ID" ]] &&
+       [[ "$(findmnt -n -o ID --mountpoint "$MOUNT_POINT")" == "$NEW_MOUNT_ID" ]]; then
+        exec 8<&-
+        umount -- "$MOUNT_POINT" || echo "WARNING: Could not unmount $MOUNT_POINT. Check for open files." >&2
+    fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 # Prepare the mount point.
 echo "=== PREPARING MOUNT POINT ==="
@@ -302,153 +322,149 @@ if ! mountpoint -q "$MOUNT_POINT"; then
         -o "$MOUNT_OPTIONS" \
         "UUID=$UUID" \
         "$MOUNT_POINT"
-
+    # Hold a reference until cleanup. Linux can recycle a detached mount's
+    # numeric ID immediately once its last reference has been dropped.
+    exec 8<"$MOUNT_POINT"
+    NEW_MOUNT_ID="$(awk '$1 == "mnt_id:" { print $2 }' /proc/self/fdinfo/8)"
+    [[ "$NEW_MOUNT_ID" =~ ^[0-9]+$ ]]
 else
     echo "Storage is already mounted."
 fi
 
-# Verify the correct filesystem is mounted.
+# Verify existing and fresh mounts equally, including the native NTFS/exFAT
+# ownership and masks. A matching UUID alone could also be a subtree bind.
+verify_mount() {
+    local active_options option
+    local -a required
+    if [[ -n "$NEW_MOUNT_ID" && "$(findmnt -n -o ID --mountpoint "$MOUNT_POINT")" != "$NEW_MOUNT_ID" ]]; then
+        echo "ERROR: The media mount changed during setup."
+        exit 1
+    fi
+    if ! mountpoint -q "$MOUNT_POINT" ||
+       [[ "$(findmnt -n -o UUID --mountpoint "$MOUNT_POINT")" != "$UUID" ||
+          "$(findmnt -n -o FSTYPE --mountpoint "$MOUNT_POINT")" != "$MOUNT_TYPE" ||
+          "$(findmnt -n -o FSROOT --mountpoint "$MOUNT_POINT")" != / ]]; then
+        echo "ERROR: Expected the root of $MOUNT_TYPE UUID=$UUID at $MOUNT_POINT."
+        exit 1
+    fi
+    active_options="$(findmnt -n -o OPTIONS --mountpoint "$MOUNT_POINT")"
+    IFS=, read -ra required <<< "$MOUNT_OPTIONS"
+    for option in "${required[@]}"; do
+        if [[ ",$active_options," != *",$option,"* ]]; then
+            echo "ERROR: $MOUNT_POINT is missing required mount option $option."
+            exit 1
+        fi
+    done
+}
+
 echo "=== VERIFYING MOUNT ==="
+verify_mount
 
-mountpoint -q "$MOUNT_POINT"
-
-MOUNTED_UUID="$(findmnt -n -o UUID --mountpoint "$MOUNT_POINT")"
-
-if [[ "$MOUNTED_UUID" != "$UUID" ]]; then
-    echo "ERROR: Mounted filesystem UUID does not match."
+# Reuse a Windows-style Media directory. Refuse to guess when there are
+# multiple candidate trees, even if one appears empty.
+MEDIA_PATH="$MOUNT_POINT"
+shopt -s nullglob
+candidates=("$MOUNT_POINT"/[Mm][Ee][Dd][Ii][Aa])
+shopt -u nullglob
+if (( ${#candidates[@]} > 1 )); then
+    echo "ERROR: Multiple Media directories found. Review the disk layout before continuing."
     exit 1
 fi
-
-ACTIVE_OPTIONS="$(findmnt -n -o OPTIONS --mountpoint "$MOUNT_POINT")"
-
-if [[ ",$ACTIVE_OPTIONS," != *,rw,* ]]; then
-    echo "ERROR: Filesystem is not mounted read-write."
-    exit 1
+if (( ${#candidates[@]} == 1 )); then
+    MEDIA_PATH="${candidates[0]}"
+    if [[ -L "$MEDIA_PATH" || ! -d "$MEDIA_PATH" ]] || mountpoint -q "$MEDIA_PATH"; then
+        echo "ERROR: Expected a plain Media directory on this disk."
+        exit 1
+    fi
+    for directory in "${MEDIA_DIRECTORIES[@]}"; do
+        [[ "$directory" != */* ]] || continue
+        if [[ -e "$MOUNT_POINT/$directory" || -L "$MOUNT_POINT/$directory" ]]; then
+            echo "ERROR: Both $MEDIA_PATH and $MOUNT_POINT/$directory exist. Reconcile the libraries first."
+            exit 1
+        fi
+    done
 fi
+echo "Using media directory: $MEDIA_PATH"
 
-findmnt --mountpoint "$MOUNT_POINT"
-
-# Create missing media directories.
-echo "=== PREPARING MEDIA DIRECTORIES ==="
-
+# Check parent directories before children. Reject symlinks and nested mounts
+# throughout the managed tree before writing to any directory.
+check_directory() {
+    local path="$1" access
+    if [[ -L "$path" || ( -e "$path" && ! -d "$path" ) ]] || mountpoint -q "$path"; then
+        echo "ERROR: Expected a plain directory on the media drive: $path"
+        exit 1
+    fi
+    if [[ -d "$path" ]]; then
+        for access in -r -w -x; do
+            if ! runuser -u "$STORAGE_USER" -- test "$access" "$path"; then
+                echo "ERROR: $STORAGE_USER requires read, write and traverse access to $path."
+                exit 1
+            fi
+        done
+    fi
+}
 for directory in "${MEDIA_DIRECTORIES[@]}"; do
-
-    DIRECTORY_PATH="$MOUNT_POINT/$directory"
-
-    if [[ -L "$DIRECTORY_PATH" ]]; then
-        echo "ERROR: Unexpected symbolic link: $DIRECTORY_PATH"
-        exit 1
-    fi
-
-    if [[ -e "$DIRECTORY_PATH" && ! -d "$DIRECTORY_PATH" ]]; then
-        echo "ERROR: Path exists but is not a directory: $DIRECTORY_PATH"
-        exit 1
-    fi
-
-    if [[ -d "$DIRECTORY_PATH" ]]; then
-        echo "Already exists: $DIRECTORY_PATH"
-        continue
-    fi
-
-    if [[ "$FILESYSTEM" == "ext4" ]]; then
-        install -d \
-            -o "$USER_ID" \
-            -g "$GROUP_ID" \
-            -m 0755 \
-            "$DIRECTORY_PATH"
-    else
-        mkdir -p "$DIRECTORY_PATH"
-    fi
-
-    echo "Created: $DIRECTORY_PATH"
-
+    check_directory "$MEDIA_PATH/$directory"
 done
 
-# Verify application user permissions.
-echo "=== VERIFYING STORAGE PERMISSIONS ==="
-
-for directory in "${MEDIA_DIRECTORIES[@]}"; do
-
-    DIRECTORY_PATH="$MOUNT_POINT/$directory"
-
-    if ! runuser -u "$STORAGE_USER" -- test -r "$DIRECTORY_PATH" ||
-       ! runuser -u "$STORAGE_USER" -- test -x "$DIRECTORY_PATH"; then
-        echo "ERROR: Storage user cannot access $DIRECTORY_PATH"
-        exit 1
-    fi
-
-    echo "Access verified: $DIRECTORY_PATH"
-
-done
-
-# Verify write access to media and synchronization directories.
-for directory in "${MEDIA_DIRECTORIES[@]}"; do
-    if ! runuser -u "$STORAGE_USER" -- test -w "$MOUNT_POINT/$directory"; then
-        echo "ERROR: Storage user cannot write to $MOUNT_POINT/$directory."
-        exit 1
-    fi
-done
-
-# Configure persistent mounting.
-echo "=== CONFIGURING PERSISTENT MOUNT ==="
-
-if [[ -z "$EXISTING_ENTRY" ]]; then
-
-    FSTAB_BACKUP="$FSTAB_FILE.picaro-$(date +%Y%m%d-%H%M%S).bak"
-
-    cp -a "$FSTAB_FILE" "$FSTAB_BACKUP"
-
-    echo "Backup created: $FSTAB_BACKUP"
-
+# Validate a same-directory candidate before making any changes to the library.
+if [[ "$UPDATE_FSTAB" == true ]]; then
     TEMP_FSTAB="$(mktemp /etc/fstab.picaro.XXXXXX)"
-
-    trap 'rm -f -- "$TEMP_FSTAB"' EXIT
-
-    cp -a "$FSTAB_FILE" "$TEMP_FSTAB"
-
-    {
-        printf '\n# Picaro House external media storage\n'
-        printf '%s\n' "$FSTAB_ENTRY"
-    } >> "$TEMP_FSTAB"
-
+    cp -a -- "$FSTAB_FILE" "$TEMP_FSTAB"
+    if [[ -n "$EXISTING_ENTRY" ]]; then
+        awk -v old="$LEGACY_ENTRY" -v new="$FSTAB_ENTRY" \
+            '{ if ($0 == old) $0 = new; print }' "$FSTAB_FILE" > "$TEMP_FSTAB"
+    else
+        printf '\n%s\n%s\n' "$MARKER" "$FSTAB_ENTRY" >> "$TEMP_FSTAB"
+    fi
     if ! findmnt --verify --tab-file "$TEMP_FSTAB"; then
-        echo "ERROR: Proposed fstab configuration failed validation."
-        echo "Original fstab has not been modified."
+        echo "ERROR: Proposed fstab configuration failed validation. Original is unchanged."
         exit 1
     fi
+else
+    findmnt --verify
+fi
 
-    mv "$TEMP_FSTAB" "$FSTAB_FILE"
+verify_mount
+echo "=== PREPARING MEDIA DIRECTORIES ==="
+for directory in "${MEDIA_DIRECTORIES[@]}"; do
+    path="$MEDIA_PATH/$directory"
+    if [[ ! -d "$path" ]]; then
+        if [[ "$FILESYSTEM" == ext4 ]]; then
+            install -d -o "$USER_ID" -g "$GROUP_ID" -m 0755 "$path"
+        else
+            mkdir -- "$path"
+        fi
+        check_directory "$path"
+        echo "Created: $path"
+    fi
+done
 
-    trap - EXIT
-
-    systemctl daemon-reload
-
+verify_mount
+if [[ "$UPDATE_FSTAB" == true ]]; then
+    FSTAB_BACKUP="$(mktemp "$FSTAB_FILE.picaro-$(date +%Y%m%d-%H%M%S)-XXXXXX.bak")"
+    cp -a -- "$FSTAB_FILE" "$FSTAB_BACKUP"
+    echo "Backup created: $FSTAB_BACKUP"
+    mv -- "$TEMP_FSTAB" "$FSTAB_FILE"
+    TEMP_FSTAB=""
+    if ! systemctl daemon-reload; then
+        echo "ERROR: systemd reload failed. Restoring /etc/fstab."
+        mv -- "$FSTAB_BACKUP" "$FSTAB_FILE"
+        systemctl daemon-reload || echo "WARNING: Check systemd before rebooting." >&2
+        exit 1
+    fi
     echo "Persistent storage mount configured."
-
 else
     echo "No changes to fstab required."
 fi
-
-# Final verification.
-echo "=== VERIFYING STORAGE CONFIGURATION ==="
-
-findmnt --verify
-
-mountpoint -q "$MOUNT_POINT"
-
-findmnt --mountpoint "$MOUNT_POINT"
 
 echo "=== STORAGE CAPACITY ==="
 
 df -h "$MOUNT_POINT"
 
-echo "=== MEDIA DIRECTORY STRUCTURE ==="
-
-ls -lah "$MOUNT_POINT"
-
 echo "=== DEPLOYMENT VARIABLES ==="
 
-echo "MEDIA_PATH=$MOUNT_POINT"
+echo "MEDIA_PATH=$MEDIA_PATH"
 echo "MEDIA_UUID=$UUID"
 echo "PUID=$USER_ID"
 echo "PGID=$GROUP_ID"

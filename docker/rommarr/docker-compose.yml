@@ -16,8 +16,16 @@ services:
 
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romarr:/config
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/roms:/roms
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/downloads
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/roms
+        target: /roms
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads
+        target: /downloads
+        bind:
+          create_host_path: false
 
     labels:
       - "traefik.enable=true"

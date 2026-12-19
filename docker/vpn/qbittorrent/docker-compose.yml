@@ -23,4 +23,8 @@ services:
       TORRENTING_PORT: ${QBITTORRENT_PORT:?Set QBITTORRENT_PORT}
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/qbittorrent/config:/config
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads
+        target: /data/downloads
+        bind:
+          create_host_path: false

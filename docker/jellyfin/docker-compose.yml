@@ -21,9 +21,21 @@ services:
 
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/jellyfin/library:/config
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/tvshows:/data/tvshows
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/movies:/data/movies
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/music:/data/music
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/tvshows
+        target: /data/tvshows
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/movies
+        target: /data/movies
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/music
+        target: /data/music
+        bind:
+          create_host_path: false
 
     ports:
       - "127.0.0.1:8096:8096"
