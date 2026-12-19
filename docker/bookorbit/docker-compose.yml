@@ -19,6 +19,7 @@ services:
       POSTGRES_DB: bookorbit
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      BOOK_REQUEST_ENCRYPTION_KEY: ${BOOK_REQUEST_ENCRYPTION_KEY:?Set BOOK_REQUEST_ENCRYPTION_KEY}
       SETUP_BOOTSTRAP_TOKEN: ${SETUP_BOOTSTRAP_TOKEN:?Set SETUP_BOOTSTRAP_TOKEN}
       APP_URL: https://bookorbit.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
       TZ: ${TZ:?Set TZ}
@@ -30,6 +31,7 @@ services:
         condition: service_healthy
     volumes:
       - ${MEDIA_PATH:?Set MEDIA_PATH}/books:/books
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/bookorbit/app:/data
     read_only: true
     tmpfs:
