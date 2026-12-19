@@ -1,0 +1,88 @@
+---
+services:
+  paperless:
+    # yamllint disable-line rule:line-length
+    image: ghcr.io/paperless-ngx/paperless-ngx:3.6.2@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628
+    container_name: paperless-ngx
+    restart: unless-stopped
+    networks:
+      - proxynet
+      - database
+    depends_on:
+      paperless-db:
+        condition: service_healthy
+      paperless-redis:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:?Set TZ}
+      USERMAP_UID: ${PUID:?Set PUID}
+      USERMAP_GID: ${PGID:?Set PGID}
+      PAPERLESS_TIME_ZONE: ${TZ:?Set TZ}
+      PAPERLESS_URL: https://paperless.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+      PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY:?Set PAPERLESS_SECRET_KEY}
+      PAPERLESS_DBENGINE: postgresql
+      PAPERLESS_DBHOST: paperless-db
+      PAPERLESS_DBNAME: paperless
+      PAPERLESS_DBUSER: paperless
+      PAPERLESS_DBPASS: ${PAPERLESS_DB_PASSWORD:?Set PAPERLESS_DB_PASSWORD}
+      PAPERLESS_REDIS: redis://paperless-redis:6379
+      PAPERLESS_OCR_LANGUAGE: eng
+      PAPERLESS_CONSUMER_POLLING_INTERVAL: ${PAPERLESS_CONSUMER_POLLING_INTERVAL:-0}
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/paperless-ngx/data:/usr/src/paperless/data
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/paperless-ngx/media:/usr/src/paperless/media
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/paperless-ngx/consume:/usr/src/paperless/consume
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/paperless-ngx/export:/usr/src/paperless/export
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.paperless.loadbalancer.server.port=8000
+      - traefik.http.routers.paperless.rule=Host(`paperless.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.paperless.entrypoints=websecure
+      - traefik.http.routers.paperless.tls=true
+      - traefik.http.routers.paperless.tls.certresolver=duckdns
+      - traefik.http.routers.paperless.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+
+  paperless-db:
+    image: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    container_name: paperless-db
+    restart: unless-stopped
+    networks:
+      - database
+    environment:
+      TZ: ${TZ:?Set TZ}
+      POSTGRES_DB: paperless
+      POSTGRES_USER: paperless
+      POSTGRES_PASSWORD: ${PAPERLESS_DB_PASSWORD:?Set PAPERLESS_DB_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "paperless", "-d", "paperless"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  paperless-redis:
+    image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+    container_name: paperless-redis
+    restart: unless-stopped
+    networks:
+      - database
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+networks:
+  proxynet:
+    external: true
+  database:
+    internal: true
+
+volumes:
+  postgres:
+  redis:
