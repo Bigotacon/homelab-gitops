@@ -1,0 +1,42 @@
+---
+services:
+  adguard-home:
+    image: adguard/adguardhome:v1.0.0@sha256:f00a586f0d1caa74f149340bfb225014960310488ffa838406b89256900a96c2
+    container_name: adguard-home
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "nslookup", "-type=A", "healthcheck.adguardhome.test.", "127.0.0.1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5m
+
+    networks:
+      - proxynet
+
+    ports:
+      - "${ADGUARD_DNS_BIND_IP:?Set a loopback or private LAN IPv4}:53:53/tcp"
+      - "${ADGUARD_DNS_BIND_IP:?Set a loopback or private LAN IPv4}:53:53/udp"
+      # Local setup wizard and recovery UI. Only the latter is routed via Traefik.
+      - "127.0.0.1:3300:3000"
+      - "127.0.0.1:3380:80"
+
+    environment:
+      TZ: ${TZ:?Set TZ}
+
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/adguard-home/conf:/opt/adguardhome/conf
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/adguard-home/work:/opt/adguardhome/work
+
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.adguard-home.loadbalancer.server.port=80
+      - traefik.http.routers.adguard-home.rule=Host(`adguard.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.adguard-home.entrypoints=websecure
+      - traefik.http.routers.adguard-home.tls=true
+      - traefik.http.routers.adguard-home.tls.certresolver=duckdns
+      - traefik.http.routers.adguard-home.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+
+networks:
+  proxynet:
+    external: true
