@@ -1,0 +1,29 @@
+---
+services:
+  lazylibrarian:
+    image: lscr.io/linuxserver/lazylibrarian:9003fc5f-ls422@sha256:0d59180e340586ffbaa8ec29118d618f590316f960e8357c79c0c7c6bc262fa0
+    container_name: lazylibrarian
+    restart: unless-stopped
+    networks:
+      - proxynet
+    ports:
+      - "127.0.0.1:5299:5299"
+    environment:
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+      TZ: ${TZ:?Set TZ}
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/lazylibrarian/config:/config
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/books:/books
+      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.lazylibrarian.loadbalancer.server.port=5299
+      - traefik.http.routers.lazylibrarian.rule=Host(`lazylibrarian.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.lazylibrarian.entrypoints=websecure
+      - traefik.http.routers.lazylibrarian.tls=true
+      - traefik.http.routers.lazylibrarian.tls.certresolver=duckdns
+
+networks:
+  proxynet:
+    external: true
