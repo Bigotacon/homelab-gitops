@@ -283,6 +283,7 @@ cleanup() {
     if [[ -n "$TEMP_FSTAB" ]]; then rm -f -- "$TEMP_FSTAB"; fi
     if (( status != 0 )) && [[ -n "$NEW_MOUNT_ID" ]] &&
        [[ "$(findmnt -n -o ID --mountpoint "$MOUNT_POINT")" == "$NEW_MOUNT_ID" ]]; then
+        exec 8<&-
         umount -- "$MOUNT_POINT" || echo "WARNING: Could not unmount $MOUNT_POINT. Check for open files." >&2
     fi
 }
@@ -321,7 +322,11 @@ if ! mountpoint -q "$MOUNT_POINT"; then
         -o "$MOUNT_OPTIONS" \
         "UUID=$UUID" \
         "$MOUNT_POINT"
-    NEW_MOUNT_ID="$(findmnt -n -o ID --mountpoint "$MOUNT_POINT")"
+    # Hold a reference until cleanup. Linux can recycle a detached mount's
+    # numeric ID immediately once its last reference has been dropped.
+    exec 8<"$MOUNT_POINT"
+    NEW_MOUNT_ID="$(awk '$1 == "mnt_id:" { print $2 }' /proc/self/fdinfo/8)"
+    [[ "$NEW_MOUNT_ID" =~ ^[0-9]+$ ]]
 else
     echo "Storage is already mounted."
 fi
@@ -331,6 +336,10 @@ fi
 verify_mount() {
     local active_options option
     local -a required
+    if [[ -n "$NEW_MOUNT_ID" && "$(findmnt -n -o ID --mountpoint "$MOUNT_POINT")" != "$NEW_MOUNT_ID" ]]; then
+        echo "ERROR: The media mount changed during setup."
+        exit 1
+    fi
     if ! mountpoint -q "$MOUNT_POINT" ||
        [[ "$(findmnt -n -o UUID --mountpoint "$MOUNT_POINT")" != "$UUID" ||
           "$(findmnt -n -o FSTYPE --mountpoint "$MOUNT_POINT")" != "$MOUNT_TYPE" ||
@@ -416,6 +425,7 @@ else
     findmnt --verify
 fi
 
+verify_mount
 echo "=== PREPARING MEDIA DIRECTORIES ==="
 for directory in "${MEDIA_DIRECTORIES[@]}"; do
     path="$MEDIA_PATH/$directory"
