@@ -30,8 +30,16 @@ services:
       postgres:
         condition: service_healthy
     volumes:
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/books:/books
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/books
+        target: /books
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads
+        target: /data/downloads
+        bind:
+          create_host_path: false
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/bookorbit/app:/data
     read_only: true
     tmpfs:

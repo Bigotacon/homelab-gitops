@@ -13,7 +13,11 @@ services:
       WEBUI_ENABLED: "false"
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/soularr:/data
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads/music:/downloads
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads/music
+        target: /downloads
+        bind:
+          create_host_path: false
     labels:
       - traefik.enable=false
 

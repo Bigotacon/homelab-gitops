@@ -72,31 +72,87 @@ On the **Featured server snaps** screen, leave every checkbox empty and select *
 
 Log in locally, run `hostname -I` to find the LAN IP, then test SSH from another device using `ssh <username>@<LAN-IP>`. Do not forward SSH or application ports on the home router. Once SSH works, the monitor and keyboard can be removed.
 
-Connect the intended external media drive after installation. Do not format existing media. The storage script below detects a single USB disk with a supported filesystem.
+### 4. Prepare the G3 host
 
-### 4. Run host bootstrap
-
-Install the minimum prerequisites, clone the repository, and run the host bootstrap:
+Run both scripts from your regular Ubuntu 26.04 LTS application account with `sudo`.
+Leave the media drive disconnected for the first step. On an existing host, use a maintenance
+window. Package upgrades and Docker configuration changes can interrupt services.
 
 ```bash
 sudo apt update
 sudo apt install -y git ca-certificates
-
-git clone https://github.com/Bigotacon/homelab-gitops.git
+git clone --branch main https://github.com/Bigotacon/homelab-gitops.git
 cd homelab-gitops
-
 sudo bash scripts/bootstrap.sh
-sudo bash scripts/setup-storage.sh
 ```
 
-> [!IMPORTANT]
-> Ubuntu 26.04 LTS is required. The storage script requires a single external USB disk with an existing ext4, NTFS or exFAT filesystem. Run from the intended non-root application account. Use `sudo docker` for host administration. This script is not yet validated on a fresh VM.
+Wait for `BOOTSTRAP COMPLETE`. Check the reported PUID, PGID and any reboot notice.
+The script installs Docker Engine, Compose, Buildx, Tailscale, Chrony, rclone and host tools.
+It prepares `proxynet`, security updates, log rotation, backup locations and application
+directories under `/docker`. Existing directory owners are preserved. Review permission
+errors on the named directories only. Seerr uses UID/GID `1000:1000` independently of
+the host account. The default Uptime Kuma data path is `/docker/uptime-kuma`.
 
-The bootstrap installs Docker Engine, Compose, Buildx, Tailscale, Git, curl, jq, Chrony, rclone and other system utilities; configures security updates, Docker log rotation, `proxynet`, and host directories. It preserves existing directory ownership and does not deploy applications or configure secrets. Use the printed PUID and PGID in application environment files. Authenticate Tailscale separately with `sudo tailscale up`. On existing hosts, package upgrades and Docker configuration changes may interrupt services; use a maintenance window. Image-managed directory permissions must be verified during deployment testing.
+Use `sudo docker` for host administration and `sudo tailscale up` to sign in.
+The optional Intel check reports the render node and group ID. Verify device mapping
+and a real Jellyfin transcode separately. Bootstrap does not deploy apps or write secrets.
 
-The storage script mounts the selected disk at `/mnt/media`, validates its UUID, configures `/etc/fstab`, and creates media, download and game synchronization directories. It never formats a disk. Verify `findmnt --mountpoint /mnt/media` before deploying media services. Saves and states live at `/mnt/media/sync/saves` and `/mnt/media/sync/states`. Do not start media services if the disk is absent. Both scripts require fresh VM testing.
+### 5. Prepare and verify external media
 
-For an existing Docker host or local development, use the manual steps below. Once the production bootstrap is complete, skip the network creation and repository clone steps below if already completed.
+Back up irreplaceable files first. Remove the installer USB and connect only the
+intended media disk. Check its model, size, filesystem and UUID before proceeding.
+
+```bash
+lsblk -o NAME,MODEL,SIZE,TRAN,FSTYPE,UUID,MOUNTPOINTS
+sudo bash scripts/setup-storage.sh
+findmnt --mountpoint /mnt/media -o SOURCE,UUID,FSTYPE,OPTIONS
+```
+
+The script accepts one USB disk with one existing supported filesystem (ext4,
+NTFS via ntfs3, or exFAT). It never formats the disk. The mount point is always
+`/mnt/media`. **Use the exact printed `MEDIA_PATH` in the host environment and
+each Arcane project.** A project-specific `.env` can override the shared value.
+
+| Existing layout | Example `MEDIA_PATH` |
+|---|---|
+| Blank filesystem or libraries at the disk root | `/mnt/media` |
+| Libraries under Windows `E:\Media` | `/mnt/media/Media` |
+
+An existing `Media` directory keeps its spelling. Mixed root and nested libraries,
+multiple candidates, symlinks and conflicting fstab entries stop setup for review.
+Resolve ambiguity from a backup-aware inventory before rerunning. No files are moved.
+The script prepares `downloads/aurral`, `sync/saves`, `sync/states` and the other
+service directories beneath the chosen path. Save the reported UUID for verification.
+
+A failed setup attempts to unmount only the mount it created. Directories already
+created on the disk are preserved. An existing mount with different options requires
+manual review. Logs are private under `/var/log/picaro-house/`.
+
+### 6. Verify restart and recovery
+
+- On an existing install, rerun storage setup in a maintenance window. It backs up
+  `/etc/fstab` before adding or upgrading its own marked entry. Recreate affected
+  containers through their existing manager so the new bind settings take effect.
+  Keep the VPN project together. Verify backups before enabling two-way save sync.
+- At boot, systemd orders the USB mount attempt before Docker. If the disk is
+  missing, the device wait expires after 10 seconds and independent services can
+  start. Every media bind has `create_host_path: false`. Keep the underlying SSD
+  mount point empty. An existing directory alone cannot prove the correct drive is mounted.
+- Before first deployment, reboot once with the drive connected. Compare the
+  mounted UUID, options and actual library contents with the intended disk.
+  Test missing-drive behavior with disposable data before trusting unattended recovery.
+- If the disk is missing or arrives late, keep media projects stopped. Inspect
+  `/mnt/media` for unexpected local files while unmounted. Reconnect the intended
+  disk, rerun `sudo bash scripts/setup-storage.sh`, verify the UUID and path, then
+  redeploy the affected projects through Arcane. Never create fallback folders on the SSD.
+- On Windows/WSL, create the required folders on the intended media drive before
+  deploying a project. The Linux host scripts are for Ubuntu Server.
+
+GitHub Actions checks syntax, ShellCheck and rendered Compose mounts. Verify live
+package installation, physical USB storage and power recovery on the G3.
+
+For an existing Docker host or local development, use the manual steps below.
+After production bootstrap, skip network creation and cloning if already completed.
 
 ## Getting Started
 
@@ -123,10 +179,15 @@ Traefik **must be deployed first** — it is the routing and TLS layer every oth
 
 ```bash
 git clone https://github.com/Bigotacon/homelab-gitops.git
-cd homelab-gitops/docker/traefik
-cp .env.example .env
-# Edit .env: set TRAEFIK_BASE_DOMAIN, the DuckDNS token (see the Traefik environment example)
-docker compose up -d
+cd homelab-gitops
+umask 077
+test -e .env || cp .env.example .env
+# Set shared host values in .env, including the verified MEDIA_PATH.
+cd docker/traefik
+test -e .env || cp .env.example .env
+# Set DUCKDNS_TOKEN locally and check any shared overrides.
+docker compose --env-file ../../.env --env-file .env config --quiet
+docker compose --env-file ../../.env --env-file .env up -d
 ```
 
 Verify Traefik is healthy and check its logs for routing and certificate errors. The dashboard is disabled.
@@ -142,9 +203,11 @@ with Compose. Do not start a second copy of an Arcane-managed project:
 
 ```bash
 cd docker/<service-name>
-cp .env.example .env
-# Edit .env with your values
-docker compose up -d
+umask 077
+test -e .env || cp .env.example .env
+# Edit .env with your values and check shared overrides.
+docker compose --env-file ../../.env --env-file .env config --quiet
+docker compose --env-file ../../.env --env-file .env up -d
 ```
 
 ## Configuration
@@ -157,7 +220,7 @@ Copy the root `.env.example` to `.env` once per machine. Set paths to the actual
 |---|---|---|
 | Windows gaming PC (WSL) | /mnt/c/DockerData | /mnt/e/Media |
 | Windows laptop (WSL) | /mnt/c/DockerData | /mnt/c/Media |
-| Ubuntu production | /docker | /mnt/media |
+| Ubuntu production | /docker | Use the printed `MEDIA_PATH`, e.g. `/mnt/media` or `/mnt/media/Media` |
 
 These are example paths, not migration instructions. Existing application data must be backed up and migrated before changing its bind source.
 
@@ -199,6 +262,7 @@ homelab-gitops/
 │       ├── .env.example
 │       └── README.md
 ├── scripts/bootstrap.sh        # Production host provisioning
+├── scripts/setup-storage.sh    # External media mount and directory checks
 └── AGENTS.md                   # Repository conventions and planned CI/CD policies
 ```
 

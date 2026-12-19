@@ -38,7 +38,11 @@ services:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romm/config:/romm/config
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romm/resources:/romm/resources
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romm/assets:/romm/assets
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/roms:/romm/library/roms
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/roms
+        target: /romm/library/roms
+        bind:
+          create_host_path: false
 
     depends_on:
       romm-db:

@@ -22,8 +22,16 @@ services:
 
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/radarr/library:/config
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/movies:/data/movies
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/movies
+        target: /data/movies
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads
+        target: /data/downloads
+        bind:
+          create_host_path: false
 
     labels:
       - traefik.enable=true

@@ -24,8 +24,16 @@ services:
       PUSH_ONLY: "false"
       TZ: ${TZ:?Set TZ}
     volumes:
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/sync/saves:/syncdata/saves
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/sync/states:/syncdata/states
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/sync/saves
+        target: /syncdata/saves
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/sync/states
+        target: /syncdata/states
+        bind:
+          create_host_path: false
       - ./platform_mapping.yaml:/config/platform_mapping.yaml:ro
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romm-sync-bridge:/data
     labels:

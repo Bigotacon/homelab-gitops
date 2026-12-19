@@ -21,13 +21,29 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
+      - name: Check G3 provisioning scripts
+        run: |
+          bash -n scripts/bootstrap.sh
+          bash -n scripts/setup-storage.sh
+          shellcheck scripts/bootstrap.sh scripts/setup-storage.sh
+
       - name: Validate compose files
         run: |
+          set -o pipefail
           status=0
           for f in docker/*/docker-compose.yml; do
             d=$(dirname "$f")
             if ! (cd "$d" && docker compose --env-file .env.example -f docker-compose.yml config --quiet); then
               echo "::error file=$f::invalid compose or missing example environment"
+              status=1
+              continue
+            fi
+            # Check the merged project, including all VPN components.
+            if ! (cd "$d" && MEDIA_PATH=/ci-media docker compose --env-file .env.example config --format json) |
+              jq -e 'all(.services[].volumes[]? |
+                select(.type == "bind" and (.source | startswith("/ci-media/")));
+                .bind.create_host_path != true)' >/dev/null; then
+              echo "::error file=$f::media bind mounts must disable create_host_path"
               status=1
             fi
           done

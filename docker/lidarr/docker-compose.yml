@@ -20,8 +20,16 @@ services:
       TZ: ${TZ:?Set TZ}
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/lidarr/library:/config
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/music:/data/music
-      - ${MEDIA_PATH:?Set MEDIA_PATH}/downloads:/data/downloads
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/music
+        target: /data/music
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads
+        target: /data/downloads
+        bind:
+          create_host_path: false
     labels:
       - traefik.enable=true
       - traefik.http.services.lidarr.loadbalancer.server.port=8686
