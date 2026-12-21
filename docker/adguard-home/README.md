@@ -13,21 +13,25 @@ settings below on each new installation before advertising it to clients.
 ## Preflight on the target host
 
 Reserve stable addresses for the DNS and Traefik hosts (they can be the same).
+For production, also record the stable Tailscale IPv4 assigned to this host and
+confirm tailscaled is connected (`tailscale ip -4`). Check that all three
+host addresses are present before deployment. Keep the original DNS settings
+until the local and remote tests pass.
 Record the router's current LAN DHCP DNS, IPv6 advertisements and lease time.
 Record the current status and certificate of an existing route such as Jellyfin.
 Keep an IP-based management path available during testing.
 
 ```powershell
 # Windows host, even when running Compose from WSL
-Get-NetTCPConnection -State Listen -LocalPort 53,3300,3380 -ErrorAction SilentlyContinue
-Get-NetUDPEndpoint -LocalPort 53 -ErrorAction SilentlyContinue
+Get-NetTCPConnection -State Listen -LocalPort 53,1053,2053,3300,3380 -ErrorAction SilentlyContinue
+Get-NetUDPEndpoint -LocalPort 53,1053,2053 -ErrorAction SilentlyContinue
 docker network inspect proxynet
 docker ps --format 'table {{.Names}}\t{{.Ports}}'
 ```
 
 ```bash
 # Ubuntu / Raspberry Pi OS
-sudo ss -lntup '( sport = :53 or sport = :3300 or sport = :3380 )'
+sudo ss -lntup '( sport = :53 or sport = :1053 or sport = :2053 or sport = :3300 or sport = :3380 )'
 resolvectl status  # where systemd-resolved is installed
 docker network inspect proxynet
 docker ps --format 'table {{.Names}}\t{{.Ports}}'
@@ -38,7 +42,7 @@ VPN clients and other DNS servers may claim 53. Identify the owning PID
 with `Get-Process -Id <PID>`. Docker Desktop must publish on the Windows
 LAN address, not a transient WSL address. Verify from another device.
 Ubuntu's systemd-resolved stub on 127.0.0.53 can often coexist with a
-specific LAN bind. If ports overlap, resolve the conflict or choose another
+specific loopback or LAN bind. If ports overlap, resolve the conflict or choose another
 host before starting. Leave host DNS and systemd-resolved intact.
 
 Use the existing external bridge `proxynet` (create once with
@@ -57,11 +61,25 @@ from the service file to avoid overriding the root values.
 | DOCKER_BASE_PATH | Writable persistent root on the Docker host, accessible from WSL or Linux |
 | TZ | America/Chicago |
 | TRAEFIK_BASE_DOMAIN | Active DuckDNS base without scheme or wildcard |
-| ADGUARD_DNS_BIND_IP | Start with 127.0.0.1, then use the reserved LAN IPv4 of this DNS host |
+| ADGUARD_DNS_BIND_IP | Keep 127.0.0.1 for the direct local listener |
+| ADGUARD_DNS_LAN_BIND | Reserved LAN IPv4 followed by :53 in production; loopback :1053 for development |
+| ADGUARD_DNS_TAILSCALE_BIND | This host's Tailscale IPv4 followed by :53 in production; loopback :2053 for development |
 
-Never supply a public IP or 0.0.0.0. Compose rejects empty values but cannot
-verify address ownership. Before LAN binding, restrict inbound TCP and UDP
-53 to trusted LAN sources in Docker-aware firewall rules or Windows Defender
+The additional endpoints include the host port, not the container port.
+Both TCP and UDP are published to internal DNS port 53. Keep the endpoints
+distinct. The loopback-only alternate ports avoid requiring live LAN or
+Tailscale interfaces for Windows/WSL development or static CI validation.
+Reserve these ports too, or choose unused loopback ports for development.
+The existing single-bind variable remains compatible with earlier deployments.
+Use actual addresses in Arcane's private environment values, never in Git.
+A missing Tailscale interface can prevent Docker from publishing its address;
+check that Tailscale is online after host reboots before retrying the project.
+
+Never supply a public IP or 0.0.0.0. Use a private LAN IPv4 or the host's
+assigned Tailscale IPv4 for the respective endpoint. Compose cannot validate
+address ownership or trust. Before LAN or Tailscale binding, restrict inbound TCP and UDP
+53 to trusted LAN and authorized tailnet sources in Docker-aware firewall rules
+(and Tailscale grants/ACLs) or Windows Defender
 Firewall. Verify effective policy because Docker publishing can bypass UFW.
 Block WAN and guest traffic, avoid port forwards and keep Traefik admin
 access private. No IPv6 or DHCP port is published here.
@@ -105,10 +123,11 @@ after approval and redeploy through Git Sync instead of starting a second copy.
 
 ## Test before changing DHCP
 
-Run first against loopback. Then change ADGUARD_DNS_BIND_IP to the reserved
-LAN address, repeat the deployment and run from another LAN device with
-Tailscale off. Set shell variables to the actual resolver, base domain and
-Traefik address. Use dig from Linux or WSL.
+Run first against loopback. Set ADGUARD_DNS_LAN_BIND to the reserved LAN
+IPv4 plus :53 and ADGUARD_DNS_TAILSCALE_BIND to the host's Tailscale IPv4
+plus :53, redeploy through the existing Arcane project, and run from another
+LAN device with Tailscale off. Set shell variables to the actual resolver,
+base domain and Traefik address. Use dig from Linux or WSL.
 
 ```bash
 dig @"$DNS_IP" example.org A +notcp +ignore
@@ -147,16 +166,22 @@ on the test client. Stop rollout on any discrepancy.
   stopping AdGuard. For a Git rollback use a reviewed revert and Arcane sync.
   Preserve both data directories.
 
-## Later deployments
+## Remote access and additional deployments
 
-**Tailscale** — Advertise and approve a subnet route covering both the DNS
-and Traefik LAN IPs. Allow authorized clients to reach DNS over TCP/UDP 53
-and Traefik over TCP 443. Account for subnet-router source NAT in DNS ACLs.
-In Tailscale DNS add the reachable DNS LAN IP as a restricted nameserver
-for the actual TRAEFIK_BASE_DOMAIN without the wildcard. Enable Tailscale DNS
-and accept routes on remote clients. Test off Wi-Fi using the OS resolver
-and HTTPS. The private answer needs its own working route. Check overlapping
-subnets. Remove the restricted nameserver first if reverting.
+**Tailscale** — With the Tailscale bind configured, test DNS directly against
+that address from an authorized tailnet client (UDP and TCP 53) before adding
+it as a restricted nameserver for the actual TRAEFIK_BASE_DOMAIN without the
+wildcard. Leave global DNS override off. The wildcard rewrite returns Traefik's
+LAN IPv4, not its Tailscale IP. Advertise and approve a subnet route for that
+LAN address (a /32 host route is sufficient when DNS and Traefik share a host).
+Follow Tailscale's Linux forwarding prerequisites, preserve any existing routes,
+and allow authorized clients TCP 443 to that LAN address. Check overlapping
+subnets, firewall policy and source NAT. Enable Tailscale DNS and accept routes
+on remote clients. Test off Wi-Fi using the OS resolver and HTTPS; a successful
+DNS lookup alone does not prove the web route works. Remove the restricted
+nameserver first if reverting. Do not publish DNS or HTTPS to the WAN for this
+configuration. If router DHCP cannot distribute custom DNS, resolve that
+separately before switching household clients to automatic DNS.
 
 **Raspberry Pi 4** — Use the same multi-architecture image with a separate
 reserved IP, local storage, proxynet and native account. Repeat setup and
