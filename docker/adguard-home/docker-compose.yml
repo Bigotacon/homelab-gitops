@@ -17,6 +17,11 @@ services:
     ports:
       - "${ADGUARD_DNS_BIND_IP:?Set a loopback or private LAN IPv4}:53:53/tcp"
       - "${ADGUARD_DNS_BIND_IP:?Set a loopback or private LAN IPv4}:53:53/udp"
+      # Additional DNS endpoints are loopback-only on non-production hosts by default.
+      - "${ADGUARD_DNS_LAN_BIND:-127.0.0.1:1053}:53/tcp"
+      - "${ADGUARD_DNS_LAN_BIND:-127.0.0.1:1053}:53/udp"
+      - "${ADGUARD_DNS_TAILSCALE_BIND:-127.0.0.1:2053}:53/tcp"
+      - "${ADGUARD_DNS_TAILSCALE_BIND:-127.0.0.1:2053}:53/udp"
       # Local setup wizard and recovery UI. Only the latter is routed via Traefik.
       - "127.0.0.1:3300:3000"
       - "127.0.0.1:3380:80"
