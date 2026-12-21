@@ -17,22 +17,22 @@ services:
       AUTH_METHOD: basic
       ORIGIN: https://ggrequestz.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
       PUBLIC_SITE_URL: https://ggrequestz.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
-      SESSION_SECRET: ${GG_SESSION:?Run configure.py}
+      SESSION_SECRET: ${GG_SESSION:?Set GG_SESSION}
       POSTGRES_HOST: ggrequestz-db
       POSTGRES_PORT: "5432"
       POSTGRES_DB: ggrequestz
       POSTGRES_USER: ggrequestz
-      POSTGRES_PASSWORD: ${GG_DB_PASSWORD:?Run configure.py}
+      POSTGRES_PASSWORD: ${GG_DB_PASSWORD:?Set GG_DB_PASSWORD}
       REDIS_URL: redis://ggrequestz-cache:6379
       AUTO_MIGRATE: "true"
       UPDATE_CHECK_ENABLED: "false"
-      IGDB_CLIENT_ID: ${GG_IGDB_ID:?Run configure.py}
-      IGDB_CLIENT_SECRET: ${GG_IGDB_SECRET:?Run configure.py}
-      ROMM_SERVER_URL: http://romm:8080
+      IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:?Set IGDB_CLIENT_ID}
+      IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:?Set IGDB_CLIENT_SECRET}
+      ROMM_SERVER_URL: ${ROMM_SERVER_URL-http://romm:8080}
       ROMM_SERVER_URL_PUBLIC: https://romm.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
-      ROMM_API_TOKEN: ${GG_ROMM_TOKEN:?Run configure.py}
-      LIBRARY_SYNC_ENABLED: "true"
-      REQUEST_WEBHOOK_URL: http://romarr:6868/api/v1/webhook/ggrequestz?apikey=${GG_ROMARR_KEY:?Run configure.py}
+      ROMM_API_TOKEN: ${ROMM_API_TOKEN:-}
+      LIBRARY_SYNC_ENABLED: ${LIBRARY_SYNC_ENABLED:-false}
+      REQUEST_WEBHOOK_URL: ${REQUEST_WEBHOOK_URL:-}
     healthcheck:
       test: ["CMD", "node", "/app/scripts/healthcheck.cjs"]
       interval: 30s
@@ -57,11 +57,11 @@ services:
       TZ: ${TZ:?Set TZ}
       POSTGRES_USER: ggrequestz
       POSTGRES_DB: ggrequestz
-      POSTGRES_PASSWORD: ${GG_DB_PASSWORD:?Run configure.py}
+      POSTGRES_PASSWORD: ${GG_DB_PASSWORD:?Set GG_DB_PASSWORD}
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/ggrequestz/postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "ggrequestz", "-d", "ggrequestz"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ggrequestz", "-d", "ggrequestz"]
       interval: 10s
       timeout: 5s
       retries: 10
