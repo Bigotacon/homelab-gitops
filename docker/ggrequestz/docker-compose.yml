@@ -1,0 +1,87 @@
+---
+services:
+  ggrequestz:
+    image: ghcr.io/xtreemmak/ggrequestz:1.5.1
+    container_name: ggrequestz
+    restart: unless-stopped
+    networks: [proxynet, backend]
+    depends_on:
+      ggrequestz-db:
+        condition: service_healthy
+      ggrequestz-cache:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:?Set TZ}
+      NODE_ENV: production
+      PM2_INSTANCES: "1"
+      AUTH_METHOD: basic
+      ORIGIN: https://ggrequestz.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+      PUBLIC_SITE_URL: https://ggrequestz.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+      SESSION_SECRET: ${GG_SESSION:?Set GG_SESSION}
+      POSTGRES_HOST: ggrequestz-db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ggrequestz
+      POSTGRES_USER: ggrequestz
+      POSTGRES_PASSWORD: ${GG_DB_PASSWORD:?Set GG_DB_PASSWORD}
+      REDIS_URL: redis://ggrequestz-cache:6379
+      AUTO_MIGRATE: "true"
+      UPDATE_CHECK_ENABLED: "false"
+      IGDB_CLIENT_ID: ${IGDB_CLIENT_ID:?Set IGDB_CLIENT_ID}
+      IGDB_CLIENT_SECRET: ${IGDB_CLIENT_SECRET:?Set IGDB_CLIENT_SECRET}
+      LIBRARY_KIND: ${LIBRARY_KIND:-romm}
+      ROMM_SERVER_URL: ${ROMM_SERVER_URL-http://romm:8080}
+      ROMM_SERVER_URL_PUBLIC: https://romm.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+      ROMM_API_TOKEN: ${ROMM_API_TOKEN:-}
+      LIBRARY_SYNC_ENABLED: ${LIBRARY_SYNC_ENABLED:-false}
+      REQUEST_WEBHOOK_URL: ${REQUEST_WEBHOOK_URL:-}
+    healthcheck:
+      test: ["CMD", "node", "/app/scripts/healthcheck.cjs"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxynet"
+      - "traefik.http.routers.ggrequestz.rule=Host(`ggrequestz.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)"
+      - "traefik.http.routers.ggrequestz.entrypoints=websecure"
+      - "traefik.http.routers.ggrequestz.tls=true"
+      - "traefik.http.routers.ggrequestz.tls.certresolver=duckdns"
+      - "traefik.http.services.ggrequestz.loadbalancer.server.port=3000"
+
+  ggrequestz-db:
+    image: postgres:15.20-alpine
+    container_name: ggrequestz-db
+    restart: unless-stopped
+    networks: [backend]
+    environment:
+      TZ: ${TZ:?Set TZ}
+      POSTGRES_USER: ggrequestz
+      POSTGRES_DB: ggrequestz
+      POSTGRES_PASSWORD: ${GG_DB_PASSWORD:?Set GG_DB_PASSWORD}
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/ggrequestz/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ggrequestz", "-d", "ggrequestz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ggrequestz-cache:
+    image: redis:7.4.12-alpine
+    container_name: ggrequestz-cache
+    restart: unless-stopped
+    networks: [backend]
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+    tmpfs: [/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+networks:
+  proxynet:
+    external: true
+  backend:
+    internal: true
