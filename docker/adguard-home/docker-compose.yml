@@ -17,9 +17,9 @@ services:
     ports:
       - "${ADGUARD_DNS_BIND_IP:?Set a loopback or private LAN IPv4}:53:53/tcp"
       - "${ADGUARD_DNS_BIND_IP:?Set a loopback or private LAN IPv4}:53:53/udp"
-      # Local setup wizard and recovery UI. Only the latter is routed via Traefik.
+      # Setup and recovery UI stay loopback-only. Dashboard can bind to the reserved LAN IP.
       - "127.0.0.1:3300:3000"
-      - "127.0.0.1:3380:80"
+      - "${ADGUARD_WEB_BIND_IP:?Set a loopback or private LAN IPv4}:3380:80"
 
     environment:
       TZ: ${TZ:?Set TZ}
