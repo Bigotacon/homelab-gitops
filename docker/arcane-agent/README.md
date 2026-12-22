@@ -29,3 +29,5 @@ The named arcane-agent-data volume persists agent identity and credentials at /a
 The original Compose syntax, token existence, v3.3.1 image pull and linux/arm64 image inspection passed on the Pi. The repository variant parameterizes the token path and pins the reported pull digest; CI and actual enrollment must still be verified. No production deployment is authorized by this PR.
 
 Upstream: https://getarcane.app/docs/remote/agents and https://getarcane.app/docs/reference/environment-variables
+
+The native health command and timeout flag were verified on the Pi with v3.3.1 using an isolated container. Docker health checks detect local Agent responsiveness, not Manager connectivity, and do not themselves restart unhealthy containers. Verify actual healthy status and Manager connectivity after approved deployment.
