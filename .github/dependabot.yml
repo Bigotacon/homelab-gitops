@@ -1,0 +1,40 @@
+version: 2
+updates:
+  - package-ecosystem: docker-compose
+    directories:
+      - /docker/adguard-home
+      - /docker/arcane
+      - /docker/aurral
+      - /docker/beszel-agent
+      - /docker/beszel
+      - /docker/bookorbit
+      - /docker/flaresolverr
+      - /docker/jellyfin
+      - /docker/lidarr
+      - /docker/paperless-ngx
+      - /docker/prowlarr
+      - /docker/radarr
+      - /docker/romm-sync-bridge
+      - /docker/romm
+      - /docker/rommarr
+      - /docker/seerr
+      - /docker/sonarr
+      - /docker/soularr
+      - /docker/syncthing
+      - /docker/traefik
+      - /docker/vpn
+      - /docker/vpn/gluetun
+      - /docker/vpn/qbittorrent
+      - /docker/vpn/slskd
+      - /docker/zerobyte
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    ignore:
+      - dependency-name: mariadb
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
