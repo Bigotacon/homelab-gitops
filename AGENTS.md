@@ -41,7 +41,7 @@ Inspect actual configuration and runtime state before claiming planned features 
 | Container network | External bridge `proxynet` |
 | Availability / resources | Uptime Kuma, Beszel |
 | Recovery | Arcane Auto-Heal, Zerobyte backups |
-| Dependency updates | Renovate |
+| Dependency updates | GitHub Dependabot |
 | Validation | Compose, yamllint, Gitleaks, Trivy |
 | Commit convention | Conventional Commits |
 
@@ -118,7 +118,7 @@ Example: `feat(docker/jellyfin): add initial stack`.
 
 Use short-lived feature branches from main, PRs with static checks, and manual merge approval. No permanent dev branch or automatic merging. Arcane deploys main after approved merges; configure Git Sync and environment variables through Arcane.
 
-**Renovate:** Use instead of Dependabot. Inspect actual configuration before claiming policies are active. Intended settings: config:best-practices, digest pinning, patch/minor/major delays of 3/7/14 days, dashboard approval for majors. Expedite confirmed urgent security fixes; review migrations and registry timestamp support.
+**Dependabot:** Use GitHub-native Dependabot for Docker Compose and GitHub Actions updates. Keep `.github/dependabot.yml` aligned with actual Compose project directories. Review updates through pull requests; do not enable automatic merging. Keep major-version updates subject to manual review. Confirm Dependabot has produced valid update PRs before disabling or uninstalling any remaining Renovate GitHub App integration.
 
 **Changelog:** Follow the upstream workflow/script pattern on main where implemented; avoid duplicate entries, workflow loops and bypassing deployment approval.
 
