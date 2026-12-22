@@ -2,7 +2,7 @@
 services:
   kea:
     # yamllint disable rule:line-length
-    image: jonasal/kea-dhcp4:3.2.1-alpine@sha256:43da5fd0ee9457fc927ce394a50140942c0c501a6d31cbffdba775b2b5a3d280
+    image: jonasal/kea-dhcp4:3.3.4-alpine@sha256:b6499d53d8da647d7c0418dfe30ed712bef6e67e6471f108222672c8acfc7bd4
     # yamllint enable rule:line-length
     container_name: kea
     restart: unless-stopped
