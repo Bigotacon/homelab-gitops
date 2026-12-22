@@ -31,3 +31,5 @@ The original Compose syntax, token existence, v3.3.1 image pull and linux/arm64 
 Upstream: https://getarcane.app/docs/remote/agents and https://getarcane.app/docs/reference/environment-variables
 
 The native health command and timeout flag were verified on the Pi with v3.3.1 using an isolated container. Docker health checks detect local Agent responsiveness, not Manager connectivity, and do not themselves restart unhealthy containers. Verify actual healthy status and Manager connectivity after approved deployment.
+
+The Agent explicitly uses WebSocket transport to avoid gRPC registration timeouts behind the existing Traefik configuration. Preserve the named data volume when recreating the container.

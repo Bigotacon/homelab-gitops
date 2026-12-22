@@ -11,7 +11,7 @@ services:
       start_period: 15s
     environment:
       ARCANE_AGENT: "true"
-      ARCANE_AGENT_TRANSPORT: auto
+      ARCANE_AGENT_TRANSPORT: websocket
       ARCANE_AGENT_TOKEN_FILE: /run/secrets/arcane-enrollment
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
