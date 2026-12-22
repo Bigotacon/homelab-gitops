@@ -16,6 +16,9 @@ OLD, NEW = "docker/adguard-home/docker-compose.yml", "docker/adguard-home-ops/do
 BLOB = "a9f587f8813b38ad00a1db423f4ffd2c4f9fd2dd"
 IMAGE = "adguard/adguardhome:v1.0.0@sha256:f00a586f0d1caa74f149340bfb225014960310488ffa838406b89256900a96c2"
 FIRST, LAST = "192.168.1.64", "192.168.1.171"
+STAGE_FIRST, STAGE_LAST = "192.168.1.188", "192.168.1.248"
+# Historical allocation-table evidence only; not asserted to be current leases/reservations.
+HISTORICAL = [("TABLET-IQDI5G7K","192.168.1.68"),("Android Device","192.168.1.74"),("Epson printer","192.168.1.101"),("iPad","192.168.1.132"),("Gail A52","192.168.1.141"),("Sony BDP","192.168.1.144"),("Galaxy XCover6 Pro","192.168.1.146"),("WC-GWALKER-LPT","192.168.1.149"),("Nintendo Switch","192.168.1.163"),("Amazon","192.168.1.176"),("Android Device","192.168.1.186"),("Ring","192.168.1.249")]
 OPTION = "6 ips 192.168.1.172,192.168.1.187"
 ROOT = P.Path("/var/backups/picaro-dhcp-migration")
 STATE = ROOT / "state.json"
@@ -737,10 +740,10 @@ def stage():
         remaining=max(0, S["not_before"]-time.time())
         say("INFO",f"Existing lease drain time remaining: {remaining/3600:.1f} hours. Router still on.")
         return
-    gate("Temporary router pool .188–.253 has 66 slots. Only proceed if the actual peak simultaneous DHCP clients plus buffer fit, and there are no other static devices/reservations in that temporary range. If not, stop: an authoritative lease export or alternative staged plan is needed. Do not risk household availability.","CAPACITY")
-    gate("AT&T http://192.168.1.254/cgi-bin/dhcpserver.ha → Home Network → Subnets & DHCP. Leave DHCP Server Enable ON. Change start to 192.168.1.188, end 192.168.1.253, lease 10 minutes. Keep gateway/subnet/Wi-Fi unchanged. Save. Verify new pool in router UI, and that no .64–.171 leases can be renewed under the new range. If firmware does not guarantee this, wait for an authoritative lease audit.","STAGED")
+    gate("Temporary router pool .188–.248 has 61 slots. The recovered Ring entry at .249 is deliberately excluded. Proceed only if peak simultaneous DHCP clients plus a 20-address buffer fit and no other static devices/reservations exist in .188–.248. Otherwise stop.","CAPACITY")
+    gate("AT&T http://192.168.1.254/cgi-bin/dhcpserver.ha → Home Network → Subnets & DHCP. Leave DHCP Server Enable ON. Change start to 192.168.1.188, end 192.168.1.248, lease 10 minutes. Keep gateway/subnet/Wi-Fi unchanged. Save. Verify new pool in router UI, and that no .64–.171 leases can be renewed under the new range. If firmware does not guarantee this, wait for an authoritative lease audit.","STAGED")
     offers=probe(IFACE)
-    check(offers and all(x["server"]==[GW] and ip.ip_address("192.168.1.188")<=ip.ip_address(x["address"])<=ip.ip_address("192.168.1.253") for x in offers),"Router did not offer an address in the staging pool")
+    check(offers and all(x["server"]==[GW] and ip.ip_address(STAGE_FIRST)<=ip.ip_address(x["address"])<=ip.ip_address(STAGE_LAST) for x in offers),"Router did not offer an address in the staging pool")
     save(phase="staged",not_before=time.time()+24*3600+600)
     say("PASS","Router positive-control offer in staging range. Recorded conservative 24h 10m drain deadline.")
     say("WARN","Do not cut over until deadline AND confirm no unexpired old leases/reservations in .64–.171. Offline entries alone do not establish expiry.")
@@ -758,7 +761,7 @@ def stop_dhcp():
     check(not run("ss","-lunH","sport = :67"),"Port 67 still occupied; do not reenable router")
     save(phase="dhcp_disabled")
     say("PASS","Pi DHCP disabled; secure rollback point reached. AdGuard data/leases preserved.")
-    say("WARN","For rollback enable ONLY router DHCP using disjoint staging pool .188–.253; do NOT immediately expand into Pi-issued .64–.171 leases. If 66 slots cannot serve household, stop for reviewed reconciliation.")
+    say("WARN","For rollback enable ONLY router DHCP using disjoint staging pool .188–.248; do NOT immediately expand into Pi-issued .64–.171 leases. If 61 slots cannot serve household, stop for reviewed reconciliation.")
 
 def cutover():
     check(S.get("phase")=="staged","Run prepare, then stage, and wait for lease reconciliation")
@@ -769,7 +772,7 @@ def cutover():
     check(a["HostConfig"]["NetworkMode"]=="host","Ops not in host network")
     check(not dhcp()["enabled"] and not dhcp(GH)["enabled"],"DHCP already enabled")
     dns_checks(); port_check()
-    gate("Verify AT&T still has staged pool .188–.253. Confirm authoritative evidence: no valid .64–.171 leases (including offline), no new fixed/static IPs in it, and no out-of-pool renewals since staging. A ping/ARP scan and router Status=off are NOT proof. If router cannot establish this, STOP and use a reviewed lease reconciliation plan.","LEASES_CLEAR")
+    gate("Verify AT&T still has staged pool .188–.248. Confirm authoritative evidence: no valid .64–.171 leases (including offline), no new fixed/static IPs in it, and no out-of-pool renewals since staging. A ping/ARP scan and router Status=off are NOT proof. If router cannot establish this, STOP and use a reviewed lease reconciliation plan.","LEASES_CLEAR")
     offers=probe(IFACE)
     check(offers and all(x["server"]==[GW] for x in offers),"AT&T DHCP positive control failed")
     arcane_login()
@@ -825,7 +828,10 @@ def status():
     if S.get("not_before"):
         say("INFO","Earliest cutover: "+dt.datetime.fromtimestamp(S["not_before"]).astimezone().isoformat())
     say("INFO","Pool .64–.171: 108 addresses; two static servers .172/.187 excluded; gateway .254")
-    say("INFO","Recovered table: one old fixed .172 Wi-Fi MAC, zero actual household DHCP reservations imported. Other entries dynamic; no registration needed for static servers.")
+    say("INFO","Pi Ethernet identity: dc:a6:32:68:d5:dc at .172; old Wi-Fi MAC dc:a6:32:68:d5:dd is not the Ethernet identity.")
+    say("INFO","Historical allocation table (collision-review evidence, NOT a live lease export):")
+    for name,address in HISTORICAL: say("INFO",f"  {name}: {address}")
+    say("WARN","No household reservations are imported. Confirm the live router lease/reservation table before staging; recovered entries may be stale. .249 is excluded from the temporary pool.")
     if S.get("phase") in ("prepared","staged","cutover_complete","dhcp_disabled"):
         dns_checks()
         say("INFO","Ops DHCP enabled="+str(dhcp()["enabled"]))
