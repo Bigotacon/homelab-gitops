@@ -8,22 +8,22 @@ manually. There is no web URL in development or production.
 
 This is a **preparation-only** project. Do not create the production Arcane
 Git Sync, start a DHCP server, change router DHCP or change the LAN until the
-PR and the separate cutover have been approved. Never run standalone Kea
+PR and the separate cutover have been approved. Never run Kea
 and the gateway's DHCP server simultaneously on the same broadcast domain.
 
 ## Image and networking
 
-The [official ISC Cloudsmith image](https://kb.isc.org/docs/isc-kea-packages)
-is pinned to the [Kea 3.2.1 stable release](https://www.isc.org/kea/) and
-its registry manifest digest. That manifest contains linux/amd64 and an
-attestation entry, but no runnable arm64 image. This Compose project targets
-the G3. Do not force amd64 emulation on the Pi for production DHCP. The
-[ISC Kea 3.2 package repository](https://cloudsmith.io/~isc/repos/kea-3-2/packages/)
-publishes native arm64 packages, including isc-kea-dhcp4 and isc-kea-hooks
-for Debian. Confirm the Pi's actual OS, architecture and package version
-before choosing a native package deployment, or a subsequently verified
-official arm64 image. Both peers should run the same supported Kea version.
-The HA configuration is independent of Docker.
+Use the full community [jonasal/kea-dhcp4](https://github.com/JonasAlfredsson/docker-kea)
+3.2.1 Alpine image, not the slim image or a custom build. The pinned
+[Docker Hub index](https://hub.docker.com/r/jonasal/kea-dhcp4/tags)
+includes linux/amd64 for G3 and linux/arm64 for Ops, so both use the same
+Compose file and Kea version without emulation or native installations.
+The maintainer's full image includes the HA and lease-command hooks.
+The image entrypoint invokes Kea; pass only Kea arguments, not another
+executable. The config directory is mounted read-only at /kea/config;
+persistent lease and log directories mount at /kea/leases and /kea/logs.
+The image is community-maintained, not an official ISC image. Review the
+current image scan and validate both architectures before deployment.
 
 DHCPv4 broadcasts must reach the actual LAN interface, so Linux host
 networking and native raw DHCP sockets are intentional. This bypasses the
@@ -44,39 +44,43 @@ This service neither supplies DHCPv6 nor changes IPv6 router advertisements.
 
 | Compose variable | Description |
 | --- | --- |
-| DOCKER_BASE_PATH | Shared persistent root; Kea lease data lives under kea/leases. |
-| KEA_CONFIG_DIR | Absolute private host directory containing the manually prepared kea-dhcp4.conf. |
+| DOCKER_BASE_PATH | Shared persistent root; Kea data uses kea/leases and kea/logs. |
+| KEA_CONFIG_DIR | Absolute private host directory containing the manually prepared dhcp4.json. |
 | TZ | America/Chicago. |
 
-Set the equivalent variables in Arcane only after approval. It must resolve
+Set the equivalent variables in Arcane only after approval. The proposed
+private path is /docker/kea/config on each host (KEA_CONFIG_DIR); use the
+actual persistent root on each host. Arcane must resolve
 the bind paths on the target Docker host. The example env deliberately
-points at a nonexistent configuration directory; neither bind is allowed
+points at a nonexistent configuration directory; no bind is allowed
 to create its source automatically. Do not store production config, lease
 files, keys or a real .env in Git. Compose does not substitute variables
 inside Kea's JSON. Instead, host-specific LAN addresses, pools, interfaces
 and peer URLs are edited directly in the private native configuration file.
 No configuration generator is necessary.
 
-## Phase 1: standalone G3 (preparation only)
+## Phase 1: standalone configuration (isolated testing only)
 
 The checked-in config/kea-dhcp4.conf is a **reviewable example**, not a
-live configuration. Review and adjust it locally:
+live configuration. Use it as the basis of both peers' private dhcp4.json
+files. Validate standalone only on an isolated network; the planned home
+LAN cutover requires the hot-standby pair. Review and adjust it locally:
 
 | Native configuration field | Proposed starting value |
 | --- | --- |
-| interfaces-config.interfaces | enp3s0 (verify Ethernet interface) |
+| interfaces-config.interfaces | G3 enp3s0; Ops wlan0 until Ethernet (verify actual interfaces) |
 | subnet4[0].subnet | 192.168.1.0/24 |
 | subnet4[0].id | 1 (keep stable across peers) |
 | routers | 192.168.1.254 |
-| domain-name-servers | 192.168.1.187 (G3 AdGuard only initially) |
+| domain-name-servers | 192.168.1.187 for isolated primary tests; both DNS IPs for HA |
 | pools | 192.168.1.20–192.168.1.59 (illustrative; not yet approved) |
 | reservations | Empty; populate from a private inventory |
 | valid-lifetime / renew-timer / rebind-timer | 3600 / 900 / 1800 seconds |
 
 The sample 40-address pool deliberately avoids the existing gateway
-dynamic pool (.64–.253) and known G3 and gateway IPs. It is **not a claim
+dynamic pool (.64–.253) and known G3, Ops and gateway IPs. It is **not a claim
 that these addresses are free or sufficient**. Inventory all live leases,
-reservations and manually assigned addresses (including the future Pi).
+reservations and manually assigned addresses (including Ops).
 Check capacity, select unused contiguous ranges, and split pools to exclude
 every static/reserved address. Keep the initial pool disjoint from
 outstanding gateway leases; expand into the old pool only after verifying
@@ -88,8 +92,8 @@ the transition; review it after old leases have been reconciled.
 
 The G3's currently reserved DHCP address alone is insufficient once AT&T
 DHCP is disabled. Establish and test persistent host-side static IPv4,
-prefix, gateway and independently working host DNS on the G3 (and Pi
-before HA). Preserve SSH/Tailscale access and the existing LAN address.
+prefix, gateway and independently working host DNS on G3 and Ops. Preserve
+SSH/Tailscale access and the existing LAN addresses.
 Do not change host configuration as part of this PR.
 
 ### Read-only preflight
@@ -118,22 +122,29 @@ docker compose --env-file .env.example config --quiet
 docker compose --env-file .env.example config --images
 ```
 
-After approval, manually create the private config and lease directories
-under a persistent host root using appropriately restricted permissions,
-copy the sample into the private directory as kea-dhcp4.conf, and edit the
-native settings. Do not overwrite existing files or leases. Ensure the
-image's effective user can read the config and write the lease directory.
+After approval, manually create the private config, lease and log directories
+under the persistent host root with appropriately restricted permissions
+(e.g. mode 0750). Copy the sample into the private directory as dhcp4.json,
+and edit the native settings. Do not overwrite existing files or leases.
+Ensure the image's effective user can read the config and write the lease
+and log directories.
 For native validation on the intended Linux host with the real interface
 present, supply both the root and private service env files:
 
 ```bash
 docker compose --env-file ../../.env --env-file .env config --quiet
 docker compose --env-file ../../.env --env-file .env run --rm --no-deps \
-  --entrypoint /usr/sbin/kea-dhcp4 kea -T /etc/kea/kea-dhcp4.conf
+  --entrypoint /bin/sh kea -ec '
+    /usr/local/sbin/kea-dhcp4 -v
+    test -r /usr/local/lib/kea/hooks/libdhcp_lease_cmds.so
+    test -r /usr/local/lib/kea/hooks/libdhcp_ha.so
+  '
+docker compose --env-file ../../.env --env-file .env run --rm --no-deps \
+  --entrypoint /usr/local/sbin/kea-dhcp4 kea -T /kea/config/dhcp4.json
 ```
 
-The second command runs only the native extended config check, not the
-DHCP server. Kea -T loads hooks and checks database configuration but does
+The version/hook check and final native extended config check do not
+start the DHCP server. Kea -T loads hooks and checks database configuration but does
 not bind listening/control sockets. No live validation or startup is
 authorized by the PR. The same check must pass for the combined HA
 configuration on each target. A successful parse cannot establish
@@ -141,48 +152,49 @@ broadcast reception, addresses in use or fault tolerance.
 
 ## Controlled migration (separate approval required)
 
-1. Use the preflight inventory, independently verified static server IPs,
-   a safe pool and verified DNS. Record exact gateway settings and retain
-   a direct IP/local console management path. Ensure the gateway's
-   DHCPv4 configuration can be restored and reserve a maintenance window.
-2. Validate the private config, including interface, pool range, capacity,
-   reservations and firewall behavior. Test DHCP on an isolated network
-   using disposable leases before running on the home LAN.
-3. With authorization, configure one Arcane project tracking main. Keep
-   automatic deployment/redeploy disabled until the cutover is approved.
-   Never start a duplicate Compose instance.
-4. Disable AT&T DHCPv4 only now. Confirm there are no competing DHCP
-   responders. Start the G3 Kea project through the approved manager.
-   Keep the existing router as the default gateway.
+1. Inventory active leases and reservations; confirm a safe pool and
+   independently persistent static IPs on both hosts. Record gateway
+   settings, preserve local/IP-based access, and reserve a maintenance window.
+2. Prepare both private HA configs (Phase 2 below). Verify config checks,
+   firewall/TLS, broadcast reception, lease synchronization, failover and
+   failback on an isolated test network before the household cutover.
+3. With authorization, configure one Arcane project on each agent from
+   the same main Compose path. Use host-scoped KEA_CONFIG_DIR and disable
+   automatic deployment/redeployment until cutover approval. Never start
+   a duplicate Compose instance.
+4. Only after the preceding checks and cutover approval, disable AT&T
+   DHCPv4, verify no competing responders, and start the coordinated pair.
+   Keep the existing gateway as the default router. Confirm HA state.
 5. Renew one test client's DHCP lease using its normal OS controls.
-   Verify its address, mask, gateway, DNS, external browsing and HTTPS
-   friendly URLs with VPN off. Inspect Kea logs and the persisted lease
-   file locally. Also check Tailscale access and IPv6 DNS behavior.
-6. Test renewal, reserved clients, and subsequent client joins. Renew
-   more devices gradually. Verify service persistence on a controlled
-   restart; monitor pool use and DNS availability. Do not expand the pool
-   into outstanding gateway leases. Review old leases through expiry.
+   Verify address, mask, gateway, both DNS addresses, external browsing,
+   friendly URLs with VPN off, and remote access. Check the persisted
+   leases and HA logs on both peers; verify IPv6 DNS behavior.
+6. Test reserved clients and subsequent joins. Verify both peers'
+   persistence, isolated failure and recovery. Renew more devices gradually;
+   do not expand into outstanding gateway leases.
 
-## Phase 2: future Pi hot standby
+## Phase 2: G3 primary and Ops hot standby
 
 The native config/ha-hooks.example.json contains the two fields to add to
 the Dhcp4 object on **both** peers. It is a JSON fragment, not a separate
 server config or an automatically loaded file. Use it only when both
-machines are ready for the separate HA migration.
+machines are ready for isolated HA testing.
 
-- Confirm actual Pi LAN interface, static IP, time synchronization,
-  supported native arm64 software and matching Kea version. Verify
-  libdhcp_lease_cmds.so and libdhcp_ha.so are installed. These names are
-  resolved within Kea's installed hook directory (in this image,
-  /usr/lib/kea/hooks).
-- Copy the reviewed primary config to the Pi, adapting its interface
-  and local lease directory if needed. Add the fragment on both and
-  replace the documentation-only 192.0.2.10 and 192.0.2.11 with the
-  actual primary and standby IPs. Set this-server-name to primary on G3
-  and standby on Pi. Keep roles, subnet IDs, pools, reservations and DNS
-  options identical. If secondary AdGuard is operational and tested,
-  advertise both DNS IPs in both peers' option-data; until then use only
-  the G3 address. Clients can choose either DNS server at any time.
+- G3 (homelab-prod) is the primary at 192.168.1.187, using enp3s0.
+  Ops (homelab-ops) is the standby at 192.168.1.172, initially using wlan0.
+  Verify both interfaces, host-side static IPv4, time synchronization and
+  the shared image on each machine. Wi-Fi broadcast reception and recovery
+  must pass live tests; Ethernet is preferred for final reliability.
+  Verify libdhcp_lease_cmds.so and libdhcp_ha.so exist in the pinned image
+  at /usr/local/lib/kea/hooks on each architecture before native -T checks.
+- Copy the reviewed base config to both hosts privately. Adapt the interface
+  on Ops, add the HA fragment on both and replace the documentation-only
+  192.0.2.10 and 192.0.2.11 peer URLs with 192.168.1.187 and 192.168.1.172.
+  Set this-server-name to primary on G3 and standby on Ops. Keep roles,
+  subnet IDs, pools, reservations, and DNS options identical. After
+  confirming both AdGuard instances, set domain-name-servers to
+  "192.168.1.187, 192.168.1.172" on both peers. Clients can choose either DNS
+  server at any time. The two DHCP containers must use separate lease data.
 - Native HA uses hot-standby, a dedicated listener on each peer's
   TCP 8005 address, and lease updates / synchronization. No separate
   control agent or management HTTP endpoint is necessary. Before
@@ -192,12 +204,14 @@ machines are ready for the separate HA migration.
   For production use native mutual TLS (HTTPS peer URLs, trust-anchor,
   cert-file, key-file and require-client-certs=true in the HA relationship).
   Provision unique host certificates, trust anchors and keys privately
-  and validate them; do not commit credentials or broaden listener access.
-- Keep the primary's existing lease database intact when converting to
-  HA. Preserve independent persistent data on both nodes; do not share
-  a live CSV file over the network. Back up the current standalone
-  config and lease database before a coordinated maintenance window.
-  Stop standalone Kea before starting the coordinated HA pair. Verify
+  under each host's mounted config directory and validate them; do not
+  commit credentials or broaden listener access.
+- Preserve independent persistent data on both nodes; do not share a live
+  CSV over the network. Use fresh private lease directories for the first
+  household deployment, reconciling existing gateway leases first. If
+  converting an existing standalone Kea deployment later, preserve its
+  primary lease database and back up config and leases before stopping it.
+  Verify
   synchronization and both servers reach hot-standby before accepting
   normal traffic. Start with a fresh standby database and let Kea sync
   from the primary; investigate any conflicting lease data before joining.
@@ -229,7 +243,7 @@ The existing AdGuard, Traefik and Tailscale settings are unchanged.
 For Git rollback use a reviewed revert and Arcane sync only after verifying
 live DHCP ownership. Do not remove the persistent lease/config directories.
 
-Back up the private config and lease directory, including CSV lease
+Back up the private config and lease directories, including CSV lease
 rotation files, using an application-consistent snapshot or planned
 stop. Preserve permissions and encrypt backups in the existing Zerobyte
 to OneDrive workflow; arrange separate Pi backups. Do not commit

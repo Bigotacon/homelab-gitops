@@ -4,12 +4,13 @@ services:
     image: ghcr.io/henrygd/beszel/beszel-agent:0.21.2
     container_name: beszel-agent
     restart: unless-stopped
-    # Linux host networking is needed for G3 network-interface metrics.
+    # Linux host networking is needed for host network-interface metrics.
     # The listener is a local Unix socket, not a TCP port.
     network_mode: host
 
     environment:
       LISTEN: /beszel_socket/beszel.sock
+      DISABLE_SSH: "${BESZEL_DISABLE_SSH:-false}"
       HUB_URL: ${BESZEL_HUB_URL:?Set BESZEL_HUB_URL}
       KEY: "${BESZEL_PUBLIC_KEY:?Set BESZEL_PUBLIC_KEY}"
       TOKEN: "${BESZEL_ENROLLMENT_TOKEN:?Set BESZEL_ENROLLMENT_TOKEN}"
