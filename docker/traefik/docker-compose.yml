@@ -31,8 +31,15 @@ services:
       DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:?Set DUCKDNS_TOKEN}
       TZ: ${TZ:?Set TZ}
 
+    # Cross-host route: the G3's Docker provider cannot discover the Pi container.
     labels:
-      - traefik.enable=false
+      - traefik.enable=true
+      - traefik.http.routers.adguard-pi.rule=Host(`adguard-pi.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.adguard-pi.entrypoints=websecure
+      - traefik.http.routers.adguard-pi.tls=true
+      - traefik.http.routers.adguard-pi.tls.certresolver=duckdns
+      - traefik.http.routers.adguard-pi.service=adguard-pi
+      - traefik.http.services.adguard-pi.loadbalancer.server.url=${ADGUARD_PI_WEB_URL:?Set ADGUARD_PI_WEB_URL}
 
 configs:
   traefik-static:
