@@ -1,7 +1,7 @@
 ---
 services:
   adguardhome-sync:
-    image: ghcr.io/bakito/adguardhome-sync:v0.10.3
+    image: ghcr.io/bakito/adguardhome-sync:v0.10.3@sha256:7a4c1d65b513089767adffa44d9f2bc98ebcd33c2d9518510fe21d72b7d1b9ab
     container_name: adguardhome-sync
     restart: unless-stopped
     command: ["run"]

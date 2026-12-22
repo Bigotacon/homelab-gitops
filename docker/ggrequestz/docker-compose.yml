@@ -1,7 +1,7 @@
 ---
 services:
   ggrequestz:
-    image: ghcr.io/xtreemmak/ggrequestz:1.5.1
+    image: ghcr.io/xtreemmak/ggrequestz:1.5.1@sha256:1b42f4ab9193ce7930d943abbcab587da7d9535af8e98b8844f409813e223661
     container_name: ggrequestz
     restart: unless-stopped
     networks: [proxynet, backend]
@@ -50,7 +50,7 @@ services:
       - "traefik.http.services.ggrequestz.loadbalancer.server.port=3000"
 
   ggrequestz-db:
-    image: postgres:15.20-alpine
+    image: postgres:15.20-alpine@sha256:9b8a3e9df409af98166c2faa940273f65a7a09fe4d5639c12027106aaaf3f8c1
     container_name: ggrequestz-db
     restart: unless-stopped
     networks: [backend]
@@ -68,7 +68,7 @@ services:
       retries: 10
 
   ggrequestz-cache:
-    image: redis:7.4.12-alpine
+    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     container_name: ggrequestz-cache
     restart: unless-stopped
     networks: [backend]
