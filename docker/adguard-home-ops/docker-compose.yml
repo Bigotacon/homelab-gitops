@@ -1,0 +1,28 @@
+---
+services:
+  adguard-home:
+    image: adguard/adguardhome:v1.0.0@sha256:f00a586f0d1caa74f149340bfb225014960310488ffa838406b89256900a96c2
+    container_name: adguard-home
+    restart: unless-stopped
+    # Linux only: DHCP must see LAN broadcasts, not Docker bridge traffic.
+    network_mode: host
+    healthcheck:
+      test: ["CMD", "nslookup", "-type=A", "healthcheck.adguardhome.test.", "${ADGUARD_DNS_BIND_IP:?Set the reserved LAN IPv4}"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5m
+    environment:
+      TZ: ${TZ:?Set TZ}
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/adguard-home/conf:/opt/adguardhome/conf
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/adguard-home/work:/opt/adguardhome/work
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.adguard-home.loadbalancer.server.url=http://${ADGUARD_WEB_BIND_IP:?Set the reserved LAN IPv4}:3380
+      - traefik.http.routers.adguard-home.service=adguard-home
+      - traefik.http.routers.adguard-home.rule=Host(`adguard.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.adguard-home.entrypoints=websecure
+      - traefik.http.routers.adguard-home.tls=true
+      - traefik.http.routers.adguard-home.tls.certresolver=duckdns
+      - traefik.http.routers.adguard-home.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}

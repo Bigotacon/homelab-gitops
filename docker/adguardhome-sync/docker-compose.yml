@@ -1,0 +1,51 @@
+---
+services:
+  adguardhome-sync:
+    image: ghcr.io/bakito/adguardhome-sync:v0.10.3
+    container_name: adguardhome-sync
+    restart: unless-stopped
+    command: ["run"]
+    extra_hosts:
+      - "${ADGUARD_SYNC_ORIGIN_HOST:?Set the Ops AdGuard hostname}:${ADGUARD_SYNC_ORIGIN_IP:?Set the Ops LAN IPv4}"
+      - "${ADGUARD_SYNC_REPLICA_HOST:?Set the G3 AdGuard hostname}:${ADGUARD_SYNC_REPLICA_IP:?Set the G3 LAN IPv4}"
+    environment:
+      TZ: ${TZ:?Set TZ}
+      ORIGIN_URL: https://${ADGUARD_SYNC_ORIGIN_HOST:?Set the Ops AdGuard hostname}
+      ORIGIN_USERNAME: ${ADGUARD_SYNC_ORIGIN_USERNAME:?Set the Ops AdGuard username}
+      ORIGIN_PASSWORD: ${ADGUARD_SYNC_ORIGIN_PASSWORD:?Set the Ops AdGuard password}
+      REPLICA1_URL: https://${ADGUARD_SYNC_REPLICA_HOST:?Set the G3 AdGuard hostname}
+      REPLICA1_USERNAME: ${ADGUARD_SYNC_REPLICA_USERNAME:?Set the G3 AdGuard username}
+      REPLICA1_PASSWORD: ${ADGUARD_SYNC_REPLICA_PASSWORD:?Set the G3 AdGuard password}
+      ORIGIN_AUTO_SETUP: "false"
+      REPLICA1_AUTO_SETUP: "false"
+      ORIGIN_INSECURE_SKIP_VERIFY: "false"
+      REPLICA1_INSECURE_SKIP_VERIFY: "false"
+      CRON: "*/15 * * * *"
+      RUN_ON_START: "true"
+      CONTINUE_ON_ERROR: "false"
+      API_PORT: "8080"
+      API_METRICS_ENABLED: "false"
+      FEATURES_DNS_SERVER_CONFIG: "true"
+      FEATURES_DNS_REWRITES: "true"
+      FEATURES_DNS_ACCESS_LISTS: "false"
+      FEATURES_DHCP_SERVER_CONFIG: "false"
+      FEATURES_DHCP_STATIC_LEASES: "false"
+      FEATURES_GENERAL_SETTINGS: "false"
+      FEATURES_PROTECTION_STATUS: "false"
+      FEATURES_CLIENT_SETTINGS: "true"
+      FEATURES_SERVICES: "true"
+      FEATURES_FILTERS_BLACKLIST: "true"
+      FEATURES_FILTERS_WHITELIST: "true"
+      FEATURES_FILTERS_USER_RULES: "true"
+      FEATURES_QUERY_LOG_CONFIG: "false"
+      FEATURES_STATS_CONFIG: "false"
+      FEATURES_THEME: "false"
+      FEATURES_TLS_CONFIG: "false"
+    healthcheck:
+      test: ["CMD", "/opt/go/adguardhome-sync", "healthcheck", "--ready"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 2m
+    # Private Compose network; API is only used for internal health checks.
+    # No published ports, shared proxynet, or Traefik router.
