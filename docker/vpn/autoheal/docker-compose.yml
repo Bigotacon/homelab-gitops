@@ -1,0 +1,28 @@
+---
+services:
+  gluetun-autoheal:
+    image: danipal/gluetun-autoheal@sha256:129d7b1622ddaa9c125d412d1da61434b32c3aee093648b4afc3f63224dff111
+    container_name: gluetun-autoheal
+    restart: unless-stopped
+    network_mode: none
+    environment:
+      GLUETUN_CONTAINER: gluetun
+      GLUETUN_DEPS: "qbittorrent slskd"
+      GLUETUN_DEP_CONTAINERS: "qbittorrent slskd"
+      COMPOSE_FILE: ${VPN_PROJECT_PATH:-/docker/arcane/projects/vpn}/docker-compose.yml
+      ENV_FILE: ${VPN_PROJECT_PATH:-/docker/arcane/projects/vpn}/.env
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME:-vpn}
+      CHECK_INTERVAL: "60"
+      FAILURE_THRESHOLD: "2"
+      AUTOHEAL_LABEL: gluetun-autoheal-opt-in=true
+      QBIT_CONTAINER: ""
+      ALERT_EMAIL_TO: ""
+      TZ: ${TZ:-America/Chicago}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - type: bind
+        source: ${VPN_PROJECT_PATH:-/docker/arcane/projects/vpn}
+        target: ${VPN_PROJECT_PATH:-/docker/arcane/projects/vpn}
+        read_only: true
+        bind:
+          create_host_path: false
