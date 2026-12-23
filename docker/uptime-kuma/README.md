@@ -4,8 +4,9 @@ Service availability and endpoint monitoring.
 
 ## Configuration
 
-Configure persistent storage using .env.example.
-Shared settings are supplied by the root .env.
+Persistent storage is `${DOCKER_BASE_PATH}/uptime-kuma`.
+Shared settings (`DOCKER_BASE_PATH`, `TZ`, and `TRAEFIK_BASE_DOMAIN`) are supplied by the root .env or Arcane environment. No application-specific variables are required. The example file provides standalone validation values; do not override host-specific shared values with example placeholders.
+Existing installations using a custom KUMA_DATA_PATH must verify the new path matches their existing data before deployment.
 
 Docker creates the configured application data directory on first deployment.
 No manual directory creation is required for a fresh installation.
