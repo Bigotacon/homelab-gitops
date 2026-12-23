@@ -29,9 +29,7 @@ services:
           readlink "/proc/$$pid/ns/net"
         }
         vpn_healthy() {
-          state=$(docker inspect \
-            -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' \
-            "$VPN_CONTAINER" 2>/dev/null) || return 1
+          state=$$(docker inspect -f '{{.State.Health.Status}}' "$$VPN_CONTAINER") || return 1
           [ "$$state" = healthy ]
         }
         container_id() { docker inspect -f '{{.Id}}' "$$1" 2>/dev/null; }
