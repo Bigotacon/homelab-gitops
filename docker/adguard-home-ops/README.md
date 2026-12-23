@@ -16,7 +16,11 @@ There are no published Docker ports in this variant.
 ## Required preparation before deployment
 
 - Verify a genuinely static IPv4 address and a working default gateway on
-  the Ops host. Set both bind variables to that same reserved private IPv4.
+  the Ops host. Set the host-scoped `HOST_LAN_IP` to that reserved private IPv4.
+  This replaces `ADGUARD_DNS_BIND_IP` and `ADGUARD_WEB_BIND_IP` in Compose;
+  it controls the DNS health probe and Traefik backend URL, not native YAML
+  listeners. If rolling back to an older Compose revision, restore both old
+  variables to their prior values before redeploying.
 - Back up the existing AdGuard conf/work together with restrictive
   permissions. Do not overwrite its account information, filters or rules.
 - Stop only the existing Ops AdGuard container before editing its YAML.

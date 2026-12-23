@@ -50,14 +50,18 @@ containers should join it, since peers can reach internal ports directly.
 
 From this directory, use the shared root .env and a private service .env.
 Copy .env.example only if .env is absent. Remove duplicate shared settings
-from the service file to avoid overriding the root values.
+from the service file to avoid overriding the root values. `HOST_LAN_IP`
+is shared by the DNS and dashboard port bindings. In Arcane, use the host-scoped
+value and check for project overrides; it replaces `ADGUARD_DNS_BIND_IP`
+and `ADGUARD_WEB_BIND_IP`. If rolling back to an older Compose revision,
+restore both old variables to their prior values before redeploying.
 
 | Input | Value |
 | --- | --- |
 | DOCKER_BASE_PATH | Writable persistent root on the Docker host, accessible from WSL or Linux |
 | TZ | America/Chicago |
 | TRAEFIK_BASE_DOMAIN | Active DuckDNS base without scheme or wildcard |
-| ADGUARD_DNS_BIND_IP | Start with 127.0.0.1, then use the reserved LAN IPv4 of this DNS host |
+| HOST_LAN_IP | Start with 127.0.0.1, then use the reserved LAN IPv4 of this DNS host for DNS and dashboard |
 
 Never supply a public IP or 0.0.0.0. Compose rejects empty values but cannot
 verify address ownership. Before LAN binding, restrict inbound TCP and UDP
@@ -105,7 +109,7 @@ after approval and redeploy through Git Sync instead of starting a second copy.
 
 ## Test before changing DHCP
 
-Run first against loopback. Then change ADGUARD_DNS_BIND_IP to the reserved
+Run first against loopback. Then change HOST_LAN_IP to the reserved
 LAN address, repeat the deployment and run from another LAN device with
 Tailscale off. Set shell variables to the actual resolver, base domain and
 Traefik address. Use dig from Linux or WSL.

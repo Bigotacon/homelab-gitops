@@ -246,6 +246,7 @@ Common variables used by services include:
 | `PGID` | Host group ID for file ownership | `1000` |
 | `TZ` | Timezone — always `America/Chicago` | `America/Chicago` |
 | `TRAEFIK_BASE_DOMAIN` | Base domain used in Traefik routing rules | `home.example.com` |
+| `HOST_LAN_IP` | Per-host reserved private IPv4 for LAN-bound services; loopback for local setup | `127.0.0.1` |
 
 # Project Structure
 
