@@ -11,7 +11,7 @@ services:
     environment:
       TZ: ${TZ:?Set TZ}
     volumes:
-      - ${KUMA_DATA_PATH:?Set KUMA_DATA_PATH}:/app/data
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/uptime-kuma:/app/data
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.uptime-kuma.rule=Host(`uptime-kuma.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)"
