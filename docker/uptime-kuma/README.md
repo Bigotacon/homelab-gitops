@@ -7,8 +7,8 @@ Service availability and endpoint monitoring.
 Configure persistent storage using .env.example.
 Shared settings are supplied by the root .env.
 
-Create the configured storage directory or external
-volume before deploying a new installation.
+Docker creates the configured application data directory on first deployment.
+No manual directory creation is required for a fresh installation.
 
 ## Deployment
 
