@@ -52,8 +52,8 @@ data; no DHCP cutover is part of this change.
 
 The dedicated `/ping` entry point listens on container port 8080. The host
 port defaults to loopback; for remote Uptime Kuma monitoring set
-`TRAEFIK_HEALTH_BIND_IP` in each Traefik project to its own private LAN IPv4
-address. Never use `0.0.0.0` or a public address, and do not forward port 8080
+the shared `HOST_LAN_IP` in each host's Arcane scope to its reserved private
+LAN IPv4 address. Check for project-specific values that override the scope. Never use `0.0.0.0` or a public address, and do not forward port 8080
 on the router. Restrict TCP 8080 to trusted monitoring sources using the host’s
 Docker-aware firewall policy; ordinary UFW input rules alone may not restrict
 Docker-published ports. Verify port availability before redeployment.
@@ -62,5 +62,5 @@ The dashboard and administrative API remain disabled.
 From the monitoring host, verify `curl --fail http://<host-lan-ip>:8080/ping`
 returns HTTP 200 and `OK`, then verify the existing HTTPS routes and Docker
 health status. Configure Kuma HTTP monitors for that URL. Roll back by reverting
-the change and syncing/redeploying the previous configuration; remove the
-optional environment variable if no longer needed.
+the change and syncing/redeploying the previous configuration. Keep
+`HOST_LAN_IP` for other projects that use it.

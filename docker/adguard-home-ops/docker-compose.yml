@@ -12,7 +12,7 @@ services:
         - nslookup
         - "-type=A"
         - healthcheck.adguardhome.test.
-        - "${ADGUARD_DNS_BIND_IP:?Set the reserved LAN IPv4}"
+        - "${HOST_LAN_IP:?Set the reserved LAN IPv4}"
       interval: 30s
       timeout: 10s
       retries: 3
@@ -24,7 +24,7 @@ services:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/adguard-home/work:/opt/adguardhome/work
     labels:
       - traefik.enable=true
-      - traefik.http.services.adguard-home.loadbalancer.server.url=http://${ADGUARD_WEB_BIND_IP:?Set bind IP}:3380
+      - traefik.http.services.adguard-home.loadbalancer.server.url=http://${HOST_LAN_IP:?Set bind IP}:3380
       - traefik.http.routers.adguard-home.service=adguard-home
       - traefik.http.routers.adguard-home.rule=Host(`adguard.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
       - traefik.http.routers.adguard-home.entrypoints=websecure

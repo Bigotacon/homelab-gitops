@@ -105,6 +105,7 @@ Adapt image-specific paths and variables; do not copy Radarr's health endpoint o
 | PUID / PGID | Ownership, where supported |
 | TZ | America/Chicago |
 | TRAEFIK_BASE_DOMAIN | Routed service base domain |
+| HOST_LAN_IP | Reserved private LAN IPv4, scoped per host; loopback for local-only setup |
 
 Use required-variable syntax for mandatory inputs. Container paths are image-specific; preserve shared download paths and existing data.
 
