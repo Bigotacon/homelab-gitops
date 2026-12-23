@@ -3,4 +3,4 @@ include:
   - gluetun/docker-compose.yml
   - qbittorrent/docker-compose.yml
   - slskd/docker-compose.yml
-  - watchdog/docker-compose.yml
+  - autoheal/docker-compose.yml
