@@ -25,13 +25,13 @@ services:
         source: ${RCLONE_CONFIG_PATH:-/var/lib/picaro-house/rclone}
         target: /root/.config/rclone
         bind:
-          create_host_path: false
+          create_host_path: true
       - type: bind
         source: ${SYSTEM_BACKUP_PATH:-/var/backups/picaro-house/system}
         target: /system-backup
         read_only: true
         bind:
-          create_host_path: false
+          create_host_path: true
       - type: bind
         source: ${MEDIA_PATH:?Set MEDIA_PATH}/backups
         target: /backups
