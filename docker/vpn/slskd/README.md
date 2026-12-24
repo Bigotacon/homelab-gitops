@@ -4,6 +4,10 @@ This service is an included component of the [VPN project](../README.md). Deploy
 
 Access localhost:5030 or the configured Traefik hostname. Configure separate Soulseek and UI credentials. Persistent data: DOCKER_BASE_PATH/slskd. Writable download directories are required.
 
+## Bandwidth limits
+
+The VPN project sets native slskd global transfer limits: `SLSKD_DOWNLOAD_SPEED_LIMIT` defaults to 12207 KiB/s (100 Mbps), `SLSKD_UPLOAD_SPEED_LIMIT` defaults to 122 KiB/s (1 Mbps), and `SLSKD_UPLOAD_SLOTS` defaults to 1. Unset or empty variables use these defaults. Override with positive integers in the VPN project environment in Arcane if needed. No Web UI configuration is required. Recreate slskd through the VPN project to apply changes and verify effective settings and transfer rates. These limits do not cap qBittorrent or total VPN traffic.
+
 ## First installation and permission troubleshooting
 
 slskd runs as the configured PUID:PGID. Verify the disk UUID and `MEDIA_PATH`
