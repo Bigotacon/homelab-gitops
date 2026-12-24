@@ -11,6 +11,7 @@ services:
 
     ports:
       - "127.0.0.1:3552:3552"
+      - "${HOST_LAN_IP:?Set distinct manager LAN IP}:3552:3552"
 
     environment:
       - ARCANE_APP_URL=${ARCANE_APP_URL:?Set ARCANE_APP_URL}

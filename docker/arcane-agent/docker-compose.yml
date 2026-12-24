@@ -12,6 +12,7 @@ services:
     environment:
       ARCANE_AGENT: "true"
       ARCANE_AGENT_TRANSPORT: websocket
+      ARCANE_MANAGER_API_URL: ${ARCANE_MANAGER_API_URL:-}
       ARCANE_AGENT_TOKEN_FILE: /run/secrets/arcane-enrollment
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
