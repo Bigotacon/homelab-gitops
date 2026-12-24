@@ -6,7 +6,7 @@ Access localhost:5030 or the configured Traefik hostname. Configure separate Sou
 
 ## Bandwidth limits
 
-The VPN project sets native slskd global transfer limits: `SLSKD_DOWNLOAD_SPEED_LIMIT` defaults to 12207 KiB/s (100 Mbps), `SLSKD_UPLOAD_SPEED_LIMIT` defaults to 256 KiB/s (2.1 Mbps), and `SLSKD_UPLOAD_SLOTS` defaults to 1. Unset or empty variables use these defaults. Override with positive integers in the VPN project environment in Arcane if needed. No Web UI configuration is required. Recreate slskd through the VPN project to apply changes and verify effective settings and transfer rates. These limits do not cap qBittorrent or total VPN traffic.
+The VPN project sets native slskd global transfer limits: `SLSKD_DOWNLOAD_SPEED_LIMIT` defaults to 12207 KiB/s (100 Mbps), `SLSKD_UPLOAD_SPEED_LIMIT` defaults to 122 KiB/s (1 Mbps), and `SLSKD_UPLOAD_SLOTS` defaults to 1. Unset or empty variables use these defaults. Override with positive integers in the VPN project environment in Arcane if needed. No Web UI configuration is required. Recreate slskd through the VPN project to apply changes and verify effective settings and transfer rates. These limits do not cap qBittorrent or total VPN traffic.
 
 ## First installation and permission troubleshooting
 
