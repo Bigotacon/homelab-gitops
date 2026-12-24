@@ -3,7 +3,7 @@ services:
   beszel:
     image: ghcr.io/henrygd/beszel/beszel:0.21.2
     container_name: beszel
-    restart: unless-stopped
+    restart: always
 
     networks:
       - proxynet
