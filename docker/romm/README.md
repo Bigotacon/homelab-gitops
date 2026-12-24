@@ -27,7 +27,7 @@ See [RomM 5.5 metadata documentation](https://docs.romm.app/5.5.0/getting-starte
 
 ## Access and persistent data
 
-Development: [RomM](https://romm.dev-picaro-house.duckdns.org) or [Localhost](http://localhost:8080). Portable URL: `https://romm.${TRAEFIK_BASE_DOMAIN}`. The direct UI port is loopback-only; MariaDB is not published.
+Development: [RomM](https://romm.dev-picaro-house.duckdns.org) or [Localhost](http://localhost:8083). Portable URL: `https://romm.${TRAEFIK_BASE_DOMAIN}`. The direct UI port is loopback-only; MariaDB is not published.
 
 Persistent data lives under `${DOCKER_BASE_PATH}/romm` (`config`, `resources`, `assets`, `database`). ROMs are mounted from `${MEDIA_PATH}/roms`. Preserve these paths when updating. The Sync Bridge depends on the RomM API.
 
