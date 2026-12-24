@@ -7,7 +7,7 @@ services:
       TZ: ${TZ:?Set TZ}
       LOG_LEVEL: ${SEERR_LOG_LEVEL:-info}
     volumes:
-      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/seerr/config:/app/config
+      - seerr-config:/app/config
     networks:
       - proxynet
     ports:
@@ -34,3 +34,7 @@ services:
 networks:
   proxynet:
     external: true
+
+volumes:
+  seerr-config:
+    name: seerr-config
