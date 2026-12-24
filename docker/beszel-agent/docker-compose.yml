@@ -3,7 +3,7 @@ services:
   beszel-agent:
     image: ghcr.io/henrygd/beszel/beszel-agent:0.21.2
     container_name: beszel-agent
-    restart: unless-stopped
+    restart: always
     # Linux host networking is needed for host network-interface metrics.
     # The listener is a local Unix socket, not a TCP port.
     network_mode: host

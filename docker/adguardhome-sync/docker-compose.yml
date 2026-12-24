@@ -3,7 +3,7 @@ services:
   adguardhome-sync:
     image: ghcr.io/bakito/adguardhome-sync:v0.10.3
     container_name: adguardhome-sync
-    restart: unless-stopped
+    restart: always
     command: ["run"]
     extra_hosts:
       - "${ADGUARD_SYNC_ORIGIN_HOST:?Set the Ops AdGuard hostname}:${ADGUARD_SYNC_ORIGIN_IP:?Set the Ops LAN IPv4}"
