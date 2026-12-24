@@ -1,0 +1,14 @@
+[Unit]
+Description=Homelab Docker management firewall
+Requires=docker.service
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/homelab-firewall.env
+ExecStart=/usr/local/sbin/homelab-firewall
+RemainAfterExit=yes
+
+[Install]
+WantedBy=docker.service
