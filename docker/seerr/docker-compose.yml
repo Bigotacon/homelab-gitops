@@ -7,7 +7,11 @@ services:
       TZ: ${TZ:?Set TZ}
       LOG_LEVEL: ${SEERR_LOG_LEVEL:-info}
     volumes:
-      - seerr-config:/app/config
+      - type: volume
+        source: seerr-config
+        target: /app/config
+        volume:
+          nocopy: true
     networks:
       - proxynet
     ports:
