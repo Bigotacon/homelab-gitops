@@ -16,12 +16,12 @@ services:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/sonarr/config:/config
       - type: bind
         source: ${MEDIA_PATH:?Set MEDIA_PATH}/tvshows
-        target: /tv
+        target: /data/tvshows
         bind:
           create_host_path: false
       - type: bind
         source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads
-        target: /downloads
+        target: /data/downloads
         bind:
           create_host_path: false
     networks:
