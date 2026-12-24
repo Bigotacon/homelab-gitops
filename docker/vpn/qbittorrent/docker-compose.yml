@@ -23,6 +23,7 @@ services:
       TORRENTING_PORT: ${QBITTORRENT_PORT:?Set QBITTORRENT_PORT}
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/qbittorrent/config:/config
+      - ${DOCKER_BASE_PATH:-/docker}/downloads/incomplete:/incomplete
       - type: bind
         source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads
         target: /data/downloads
