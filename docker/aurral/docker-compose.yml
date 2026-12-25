@@ -23,6 +23,7 @@ services:
       - PUID=${PUID:?Set PUID}
       - PGID=${PGID:?Set PGID}
       - TZ=${TZ:?Set TZ}
+      - LIBRARY_FOLDER=/data/downloads/music/aurral
 
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/aurral/config:/config
@@ -33,8 +34,8 @@ services:
         bind:
           create_host_path: false
       - type: bind
-        source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads/aurral
-        target: /data/downloads/aurral
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads/music
+        target: /data/downloads/music
         bind:
           create_host_path: false
 
