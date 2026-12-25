@@ -44,7 +44,8 @@ MEDIA_DIRECTORIES=(
     tvshows
     tv
     backups
-    downloads/aurral
+    downloads/music/aurral
+    downloads/music/aurral-incoming
     downloads/movies
     downloads/tvshows
     downloads/music
