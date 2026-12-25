@@ -46,19 +46,12 @@ Soularr uses the two APIs and has ordinary bridge networking.
    ACLs allowing Docker access). Keep both API keys out of Compose and Git.
 3. Copy Lidarr's **Settings → General → Security → API Key** into
    `[Lidarr] api_key`. Allow the internal hostname `lidarr` if filtering hosts.
-4. In the existing `${DOCKER_BASE_PATH}/slskd/slskd.yml`, merge this named
-   entry under the existing web authentication settings. Preserve other keys.
-   Generate a unique random 32-character or longer key in a password manager
-   and put the same value in `[Slskd] api_key`. Restrict access to both files.
-
-```yaml
-web:
-  authentication:
-    api_keys:
-      soularr:
-        key: "REPLACE_WITH_PRIVATE_RANDOM_VALUE"
-        role: readwrite
-```
+4. In the VPN Arcane project, configure `SLSKD_API_KEY` using the native
+   [slskd API-key instructions](../vpn/slskd/README.md#api-access-for-soularr).
+   Generate a private random value and set the variable to
+   `role=ReadWrite;YOUR_RANDOM_KEY`. Copy only the random key (without the
+   role prefix) into `[Slskd] api_key` in the private `config.ini`.
+   Existing named API keys in `slskd.yml` remain supported. Do not commit keys.
 
 5. Start the VPN project as a unit and confirm Gluetun is healthy and slskd
    has loaded the key and connected to Soulseek. Start Lidarr and confirm

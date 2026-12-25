@@ -4,6 +4,12 @@ This service is an included component of the [VPN project](../README.md). Deploy
 
 Access localhost:5030 or the configured Traefik hostname. Configure separate Soulseek and UI credentials. Persistent data: DOCKER_BASE_PATH/slskd. Writable download directories are required.
 
+## API access for Soularr
+
+slskd 0.26.2 supports the native `SLSKD_API_KEY` environment variable ([versioned documentation](https://github.com/slskd/slskd/blob/0.26.2/docs/config.md#api-keys)). Leave it empty if no API integration is needed. For Soularr, generate a private key with `openssl rand -hex 32` and set `SLSKD_API_KEY` in the **VPN** Arcane project to `role=ReadWrite;YOUR_RANDOM_KEY` (replace the placeholder). The role prefix prevents the primary key from defaulting to administrator access. Copy only the random key, not the role prefix, into Soularr's `config.ini`. Use the internal address `http://gluetun:5030` on the trusted Docker network; use TLS for external access. Keep authentication enabled and never commit the key.
+
+After saving the environment and syncing the approved change, deploy the VPN project through Arcane during a suitable maintenance window. This environment change requires slskd to be recreated. Verify Gluetun and its dependents are healthy, share the VPN network namespace, and that Soularr can authenticate. Existing named API keys in `slskd.yml` need not be changed.
+
 ## Bandwidth limits
 
 The VPN project sets native slskd global transfer limits: `SLSKD_DOWNLOAD_SPEED_LIMIT` defaults to 12207 KiB/s (100 Mbps), `SLSKD_UPLOAD_SPEED_LIMIT` defaults to 122 KiB/s (1 Mbps), and `SLSKD_UPLOAD_SLOTS` defaults to 1. Unset or empty variables use these defaults. Override with positive integers in the VPN project environment in Arcane if needed. No Web UI configuration is required. Recreate slskd through the VPN project to apply changes and verify effective settings and transfer rates. These limits do not cap qBittorrent or total VPN traffic.
