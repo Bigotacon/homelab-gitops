@@ -38,7 +38,8 @@ services:
           create_host_path: false
 
     ports:
-      - "127.0.0.1:8096:8096"
+      # Direct HTTP access for local media clients; keep Traefik HTTPS routing.
+      - "${HOST_LAN_IP:?Set a loopback or private LAN IPv4}:8096:8096"
 
     labels:
       - traefik.enable=true
