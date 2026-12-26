@@ -17,3 +17,7 @@ Create proxynet if missing and prepare required host directories before deployme
    ```bash
    docker compose up -d
    ```
+
+## Shared API authentication
+
+Set `MUSIC_LIDARR_API_KEY` in Arcane Global Variables for the G3 environment before deploying. Use the existing key if preserving client access, or generate a new independent key with `openssl rand -hex 16` to rotate it. Lidarr's native `LIDARR__AUTH__APIKEY` overrides config.xml ([documentation](https://wiki.servarr.com/lidarr/environment-variables)). Soularr consumes the same key through environment substitution. Rotating the key invalidates existing integrations; update Aurral's Lidarr settings and any other clients after recreating Lidarr. Never commit real keys.

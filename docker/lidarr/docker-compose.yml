@@ -18,6 +18,7 @@ services:
       PUID: ${PUID:?Set PUID}
       PGID: ${PGID:?Set PGID}
       TZ: ${TZ:?Set TZ}
+      LIDARR__AUTH__APIKEY: "${MUSIC_LIDARR_API_KEY:?Set MUSIC_LIDARR_API_KEY}"
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/lidarr/library:/config
       - type: bind

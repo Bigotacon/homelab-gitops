@@ -11,6 +11,8 @@ services:
       TZ: ${TZ:?Set TZ}
       SCRIPT_INTERVAL: "${SCRIPT_INTERVAL:?Set SCRIPT_INTERVAL}"
       WEBUI_ENABLED: "false"
+      LIDARR_API_KEY: "${MUSIC_LIDARR_API_KEY:?Set MUSIC_LIDARR_API_KEY}"
+      SLSKD_API_KEY: "${MUSIC_SLSKD_API_KEY:?Set MUSIC_SLSKD_API_KEY}"
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/soularr:/data
       - type: bind

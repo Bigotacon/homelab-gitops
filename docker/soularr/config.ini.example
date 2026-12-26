@@ -1,11 +1,11 @@
 [Lidarr]
-api_key =
+api_key = $LIDARR_API_KEY
 host_url = http://lidarr:8686
 download_dir = /data/downloads/music
 disable_sync = False
 
 [Slskd]
-api_key =
+api_key = $SLSKD_API_KEY
 host_url = http://gluetun:5030
 url_base = /
 download_dir = /downloads

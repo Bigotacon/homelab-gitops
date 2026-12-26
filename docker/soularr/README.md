@@ -43,15 +43,19 @@ Soularr uses the two APIs and has ordinary bridge networking.
    write and traversal access. Copy `config.ini.example` once to
    `${DOCKER_BASE_PATH}/soularr/config.ini` outside Git. Restrict the file
    to the service account (Linux mode 600 with matching owner, or Windows
-   ACLs allowing Docker access). Keep both API keys out of Compose and Git.
-3. Copy Lidarr's **Settings → General → Security → API Key** into
-   `[Lidarr] api_key`. Allow the internal hostname `lidarr` if filtering hosts.
-4. In the VPN Arcane project, configure `SLSKD_API_KEY` using the native
-   [slskd API-key instructions](../vpn/slskd/README.md#api-access-for-soularr).
-   Generate a private random value and set the variable to
-   `role=ReadWrite;YOUR_RANDOM_KEY`. Copy only the random key (without the
-   role prefix) into `[Slskd] api_key` in the private `config.ini`.
-   Existing named API keys in `slskd.yml` remain supported. Do not commit keys.
+   ACLs allowing Docker access). Keep real API key values out of Git.
+3. Set `MUSIC_LIDARR_API_KEY` and `MUSIC_SLSKD_API_KEY` once in Arcane Global
+   Variables on G3. Use independent raw keys; `openssl rand -hex 16` for
+   Lidarr and `openssl rand -hex 32` for slskd. For an existing Lidarr
+   installation, preserve its key or explicitly rotate it and update Aurral
+   and other clients. Do not define project-level overrides of these globals.
+4. Soularr 1.2.3 expands `$LIDARR_API_KEY` and `$SLSKD_API_KEY` natively in
+   `config.ini`; Compose maps the global keys to those environment names.
+   In an existing configuration, replace only the `api_key` values in the
+   corresponding sections with these literal references. Never put the
+   slskd role prefix into the shared key. Allow the internal hostname `lidarr`
+   if Lidarr filters hosts. For local CLI testing, supply the same keys in
+   each project's private environment file, not example placeholders.
 
 5. Start the VPN project as a unit and confirm Gluetun is healthy and slskd
    has loaded the key and connected to Soulseek. Start Lidarr and confirm
