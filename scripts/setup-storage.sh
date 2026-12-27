@@ -53,6 +53,9 @@ MEDIA_DIRECTORIES=(
     sync
     sync/saves
     sync/states
+    sync/retroarch
+    sync/retroarch/saves
+    sync/retroarch/states
 )
 
 # Identify the application user.
