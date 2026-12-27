@@ -13,7 +13,7 @@ The bridge and Syncthing use the same physical files on the G3 SSD. The bridge u
 | `ra-saves` | `/mnt/media/sync/retroarch/saves` | `/var/syncthing/sync/retroarch/saves` | `/syncdata/saves` | `/srv/sync/retroarch/saves` |
 | `ra-states` | `/mnt/media/sync/retroarch/states` | `/var/syncthing/sync/retroarch/states` | `/syncdata/states` | `/srv/sync/retroarch/states` |
 
-Both bridge binds derive from `MEDIA_PATH`, use `create_host_path: false` and are read-only. Syncthing's own
+Both bridge binds derive from `MEDIA_PATH`, use `create_host_path: false` and are writable. Syncthing's own
 mount is unchanged and writable. The existing two shares are Send & Receive on PROD and Receive Only on OPS,
 with Simple File Versioning (five versions) on OPS. These are runtime settings, not managed by this stack;
 verify them rather than recreating the folders. No changes to device identities, backup jobs or versioning.
@@ -21,13 +21,15 @@ verify them rather than recreating the folders. No changes to device identities,
 ```text
 Handhelds <--> PROD Syncthing --> OPS Syncthing (versioned)
                        |
-                       v (same files, read-only)
-                  RomM bridge --> RomM
+                       ↕ (same files, read/write)
+                  RomM bridge <--> RomM
 ```
 
-The bridge starts in watch mode with `FULL_INITIAL_SYNC=true`, `PUSH_ONLY=true` and `FORCE_PUSH_SYNC=false`.
-It can upload new and legitimately changed local saves to RomM, but cannot write, rename, delete or pull files
-into the shared directories. Device-to-device synchronization is still bidirectional; only the bridge is upload-only.
+The bridge starts in watch mode with `FULL_INITIAL_SYNC=true`, `PUSH_ONLY=false` and `FORCE_PUSH_SYNC=false`.
+Both shared directories must be writable by the bridge; a read-only mount forces push-only in v3.0.0.
+Local changes can be pushed to RomM and RomM changes pulled to PROD, then replicated by Syncthing to
+handhelds and OPS. The full initial sync performs a pull pass followed by a push pass, so complete the
+preflight before merging. The bridge watches local changes and polls RomM (default 30 minutes).
 Its history/database and backups remain writable under `${DOCKER_BASE_PATH}/romm-sync-bridge`.
 The upstream image's HTTP health check is retained; health is not evidence of a working save transfer.
 
@@ -83,10 +85,15 @@ See the pinned [configuration guide](https://github.com/amn-96/romm_syncthing_sy
 ### Conflicts and snapshots
 
 v3.0.0 uses content hashes and stored baselines rather than assuming the newest timestamp wins
-(except local duplicate selection). Without a baseline, differing copies require a decision. RomM-side
-changes to an existing paired file also require a decision in push-only mode. Syncthing conflict copies
-are surfaced for review, not imported as ordinary saves. Do not choose a conflict-resolution or force-push
-action during initial verification. A normal local change can still replace a RomM asset even in push-only mode.
+(except local duplicate selection). Without a baseline, differing copies require a decision. If only one
+side changes relative to its baseline, the bridge propagates that change; if both change, it holds a conflict
+for review. A normal pull can overwrite an unchanged local file without a backup and a normal push can
+replace a RomM asset. Keep independently recoverable backups. Syncthing conflict copies are surfaced for
+review, not imported as ordinary saves. Do not choose conflict-resolution or force-push actions during
+initial verification. RomM-only files are pulled only when eligible: byte-identical echoes are skipped,
+occupied differing paths are held for review, and core-tagged files need an existing matching core directory.
+RomM web-player/client uploads may keep timestamped filenames, so a successful pull does not guarantee
+that a RetroArch client can automatically load the resulting file.
 
 `ROMM_SNAPSHOTS` remains unset: fresh installations default to per-file sync and installations with existing
 snapshot channels retain snapshot mode. RomM 5.5 supports snapshots, but we do not migrate modes in this
@@ -114,20 +121,19 @@ All three services join external `proxynet`; Docker service names and internal p
 bindings and Traefik for API traffic. The RomM token uses Bearer authentication with the intended RomM user.
 Upstream documents the scopes `me.read`, `roms.read`, `assets.read`, `assets.write`,
 `devices.read`, `devices.write`. Check them in RomM before deployment. No new Arcane variable is needed;
-the internal mapping path and initial direction are fixed in Compose.
+the internal mapping path and bidirectional mode are fixed in Compose.
 
 The pinned [Syncthing Share Wizard](https://github.com/amn-96/romm_syncthing_sync/blob/v3.0.0/docs/SYNCTHING_SETUP.md)
 can use the existing central Syncthing URL/key. Ordinary sync uses read-only API requests for device
 attribution; the wizard's Apply can create/reuse shares, alter sharing relationships or accept shares
 on a device with its own credentials. The Syncthing key is not a read-only credential. Do not use Apply,
-onboarding fill, or change the existing folder IDs/shares for this integration. Read-only mounts also prevent
-the wizard from creating folders/anchors; root verification may fail. Continue to manage shares in
-Syncthing manually. There is no need to supply OPS credentials to the bridge.
+onboarding fill, or change the existing folder IDs/shares for this integration. Because the mounts are writable,
+the wizard could also create folders/anchors. Continue to manage shares in Syncthing manually. There is no need to supply OPS credentials to the bridge.
 
 The bridge UI stays routed through Traefik (PROD: `https://romm-sync.picaro-house.duckdns.org`) and
 loopback port 8082. Its existing Compose has no explicit upstream web UI auth variables; verify access
 is restricted to trusted networks/administrators before deployment. Do not expose its management UI/API
-publicly or forward its port; it can change shares and RomM assets even with read-only bind mounts.
+publicly or forward its port; it can change shares, local files and RomM assets.
 Never print real environment variables, API keys, raw API responses or full container inspection output.
 
 ### Preflight before approved merge/deploy
@@ -147,11 +153,12 @@ Arcane may automatically deploy main after a merge. Complete the following first
    ```
 2. From each Syncthing UI, confirm both IDs, paths, device membership, folder types, Up to Date status and
    OPS Simple File Versioning (five). Do not reset the database or re-add folders. Confirm the bridge can
-   read the PROD directories and inspect their contents for conflicting duplicates, unsupported files
-   and filename mismatches before permitting a full initial scan.
+   read and write the PROD directories without broadening permissions; inspect for conflicting duplicates,
+   unsupported files and filename mismatches before permitting a full initial scan.
 3. Verify an independently recoverable backup of RomM assets/database, the bridge's persistent data/history,
    and the saves/states. A previous version on OPS is not a complete RomM backup. If existing RomM assets
-   overlap local files, review the bridge's history and conflicts before allowing initial upload.
+   overlap local files, review the bridge's history, conflicts and RomM-only assets before allowing initial sync.
+   Normal local pulls are not covered by every Syncthing versioning policy; verify backup/restore readiness.
 4. Validate the live API settings without printing credentials, using the read-only probe below on the
    existing bridge. Confirm the intended user/token scopes in RomM and UI access restrictions.
    Review CI; then approve merge and sync/redeploy **only** the existing PROD bridge via Arcane.
@@ -198,8 +205,8 @@ PY
 ```
 
 1. Confirm `docker ps --filter name=romm-sync` reports running/healthy and its two mounts are the new
-   paths with `rw=false` (use the preflight inspect command). Confirm all three containers are attached
-   to `proxynet` and the bridge UI opens. Check sync status, conflicts and logs locally; do not publish raw logs.
+   paths with `rw=true` (use the preflight inspect command). Confirm the bridge UI reports two-way mode.
+   Confirm all three containers are attached to `proxynet` and the bridge UI opens. Check sync status, conflicts and logs locally; do not publish raw logs.
 2. Select an owned game already indexed in RomM with a single matching filesystem name, a supported core,
    and no existing save/state on any device or in RomM for the test. From one RetroArch device, make a
    disposable in-game save and a separate save state, with the same ROM basename as RomM. Exit the game
@@ -213,17 +220,25 @@ PY
    corresponding channel/snapshot instead. Check there are no unexpected conflicts, unmatched games,
    duplicate imports, changes to shares or unexpected uploads. Repeat with a different disposable progress
    point if testing OPS version history; check the earlier version exists in OPS, without restoring it.
-5. Stop the bridge and investigate if any unexpected transfer or conflict occurs. Leave test files in place
+5. Test the reverse direction separately: choose a second disposable, already-indexed game with no
+   existing saves/states and a compatible RomM web-player core whose folder already exists on PROD.
+   Make a new save/state in RomM; exit the player to flush the writes. Wait for the RomM poll (default
+   30 minutes), or initiate an ordinary full sync. Confirm the eligible RomM-only assets are pulled
+   into the intended PROD platform/core directory, then replicated to OPS and the intended handheld.
+   Compare the actual downloaded bytes/hashes with the RomM asset. A timestamped file may not be
+   automatically usable in RetroArch; do not rename over any existing progress. If the bridge reports
+   a missing core folder or conflict, stop and review rather than force a transfer. For snapshot-mode
+   installations verify the channel behavior separately before relying on reverse sync of snapshots.
+6. Stop the bridge and investigate if any unexpected transfer or conflict occurs. Leave test files in place
    until review; local deletion is not a promise of deleting the RomM asset. Confirm ordinary
    G3-to-Pi replication continues regardless of bridge status.
 
-### Later bidirectional mode or rollback
+### Safety fallback and rollback
 
-Only enable bidirectional mode in a separately reviewed PR after backups/restore testing and the production
-smoke test. Change `PUSH_ONLY` to `"false"` and remove both `read_only: true` flags together; keep
-`FORCE_PUSH_SYNC=false`. Review existing conflicts, flat/core duplicates, RomM-only assets, and test a
-disposable save in both directions before permitting real progress to be pulled. No requirement to change
-Syncthing share types or enable writes on OPS.
+If two-way transfers cannot be validated safely, stop the bridge and use a separately reviewed PR to set
+`PUSH_ONLY` to `"true"` and set `read_only: true` on both data binds. Keep `FORCE_PUSH_SYNC=false`.
+This prevents bridge writes to the Syncthing directories while retaining uploads to RomM. No requirement
+to change Syncthing share types or enable writes on OPS.
 
 Rollback: stop only the PROD bridge via Arcane; leave both Syncthing instances and RomM running.
 Review/revert the PR via a new PR and Arcane Git Sync. The prior Compose used writable legacy roots and

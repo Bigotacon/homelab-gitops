@@ -22,20 +22,18 @@ services:
       SYNC_MODE: watch
       FULL_INITIAL_SYNC: "true"
       FORCE_PUSH_SYNC: "false"
-      # Keep RomM from writing into the Syncthing shares until two-way sync is reviewed.
-      PUSH_ONLY: "true"
+      # Two-way sync; keep forced overwrites disabled.
+      PUSH_ONLY: "false"
       TZ: ${TZ:?Set TZ}
     volumes:
       - type: bind
         source: ${MEDIA_PATH:?Set MEDIA_PATH}/sync/retroarch/saves
         target: /syncdata/saves
-        read_only: true
         bind:
           create_host_path: false
       - type: bind
         source: ${MEDIA_PATH:?Set MEDIA_PATH}/sync/retroarch/states
         target: /syncdata/states
-        read_only: true
         bind:
           create_host_path: false
       - ./platform_mapping.yaml:/config/platform_mapping.yaml:ro
