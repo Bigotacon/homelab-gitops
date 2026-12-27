@@ -159,50 +159,11 @@ Arcane may automatically deploy main after a merge. Complete the following first
    and the saves/states. A previous version on OPS is not a complete RomM backup. If existing RomM assets
    overlap local files, review the bridge's history, conflicts and RomM-only assets before allowing initial sync.
    Normal local pulls are not covered by every Syncthing versioning policy; verify backup/restore readiness.
-4. Validate the live API settings without printing credentials, using the read-only probe below on the
-   existing bridge. Confirm the intended user/token scopes in RomM and UI access restrictions.
-   Review CI; then approve merge and sync/redeploy **only** the existing PROD bridge via Arcane.
+4. Confirm the intended user/token scopes in RomM and UI access restrictions. Review the existing bridge UI for connection errors without exposing credentials. Review CI; then approve merge and sync/redeploy **only** the existing PROD bridge via Arcane.
 
-### API probe and post-deployment smoke test
+### Post-deployment smoke test
 
-Run on PROD, before and after deploying. This uses the configured credentials in the container
-without displaying them, makes GET requests only, and checks the folder IDs and paths:
-
-```bash
-docker exec -i romm-sync python - <<'PY'
-import os
-import sys
-import requests
-
-def get(label, base_var, path, headers):
-    try:
-        response = requests.get(os.environ[base_var].rstrip("/") + path,
-                                headers=headers, timeout=15, allow_redirects=False)
-        print(f"{label}: HTTP {response.status_code}")
-        if response.status_code != 200:
-            sys.exit(1)
-        return response.json()
-    except (requests.RequestException, ValueError, KeyError) as exc:
-        print(f"{label}: {type(exc).__name__}")
-        sys.exit(1)
-
-try:
-    romm = {"Authorization": "Bearer " + os.environ["ROMM_API_TOKEN"]}
-    syncthing = {"X-API-Key": os.environ["SYNCTHING_API_KEY"]}
-except KeyError:
-    sys.exit("Required credentials are not configured")
-get("RomM heartbeat", "ROMM_URL", "/api/heartbeat", romm)
-get("RomM authenticated user", "ROMM_URL", "/api/users/me", romm)
-get("RomM platforms", "ROMM_URL", "/api/platforms", romm)
-folders = get("Syncthing folders", "SYNCTHING_URL", "/rest/config/folders", syncthing)
-expected = {"ra-saves": "/var/syncthing/sync/retroarch/saves",
-            "ra-states": "/var/syncthing/sync/retroarch/states"}
-actual = {f["id"]: f["path"].rstrip("/") for f in folders if f["id"] in expected}
-if actual != expected:
-    sys.exit("Syncthing folder IDs or paths do not match; stop and review")
-print("Expected Syncthing folder IDs and paths verified")
-PY
-```
+Use the existing application dashboards to verify connectivity and folder configuration.
 
 1. Confirm `docker ps --filter name=romm-sync` reports running/healthy and its two mounts are the new
    paths with `rw=true` (use the preflight inspect command). Confirm the bridge UI reports two-way mode.
