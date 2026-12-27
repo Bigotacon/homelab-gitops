@@ -16,22 +16,26 @@ services:
       ROMM_API_TOKEN: ${ROMM_API_TOKEN:?Set ROMM_API_TOKEN}
       SYNCTHING_URL: ${SYNCTHING_URL:?Set SYNCTHING_URL}
       SYNCTHING_API_KEY: ${SYNCTHING_API_KEY:?Set SYNCTHING_API_KEY}
+      PLATFORM_MAP_FILE: /config/platform_mapping.yaml
       DATA_DIR: /data
       WEBUI_PORT: "8080"
       SYNC_MODE: watch
       FULL_INITIAL_SYNC: "true"
       FORCE_PUSH_SYNC: "false"
-      PUSH_ONLY: "false"
+      # Keep RomM from writing into the Syncthing shares until two-way sync is reviewed.
+      PUSH_ONLY: "true"
       TZ: ${TZ:?Set TZ}
     volumes:
       - type: bind
-        source: ${MEDIA_PATH:?Set MEDIA_PATH}/sync/saves
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/sync/retroarch/saves
         target: /syncdata/saves
+        read_only: true
         bind:
           create_host_path: false
       - type: bind
-        source: ${MEDIA_PATH:?Set MEDIA_PATH}/sync/states
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/sync/retroarch/states
         target: /syncdata/states
+        read_only: true
         bind:
           create_host_path: false
       - ./platform_mapping.yaml:/config/platform_mapping.yaml:ro
