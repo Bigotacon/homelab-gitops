@@ -1,0 +1,35 @@
+services:
+  webtop:
+    image: ghcr.io/linuxserver/webtop:9820f44f-ls328@sha256:c51911de33702a130351f0792b137e417c66906f347e5ecaba10ff8ff7298489
+    container_name: webtop
+    profiles: [desktop]
+    restart: "no"
+    cpus: 2.0
+    mem_limit: 3g
+    shm_size: 1g
+    networks:
+      - proxynet
+    environment:
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+      TZ: ${TZ:?Set TZ}
+      CUSTOM_USER: ${WEBTOP_USER:?Set WEBTOP_USER}
+      PASSWORD: ${WEBTOP_PASSWORD:?Set WEBTOP_PASSWORD}
+    volumes:
+      - type: bind
+        source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/webtop/config
+        target: /config
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.webtop.loadbalancer.server.port=3000
+      - traefik.http.routers.webtop.rule=Host(`webtop.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.webtop.entrypoints=websecure
+      - traefik.http.routers.webtop.tls=true
+      - traefik.http.routers.webtop.tls.certresolver=duckdns
+      - traefik.http.routers.webtop.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+      - traefik.http.routers.webtop.middlewares=webtop-private
+      - traefik.http.middlewares.webtop-private.ipallowlist.sourcerange=${WEBTOP_ALLOWED_IPS:?Set WEBTOP_ALLOWED_IPS}
+
+networks:
+  proxynet:
+    external: true

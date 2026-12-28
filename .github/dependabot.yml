@@ -28,6 +28,7 @@ updates:
       - /docker/vpn/gluetun
       - /docker/vpn/qbittorrent
       - /docker/vpn/slskd
+      - /docker/webtop
       - /docker/zerobyte
     schedule:
       interval: weekly
