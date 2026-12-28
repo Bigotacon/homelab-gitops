@@ -1,7 +1,7 @@
 ---
 services:
   traefik:
-    image: traefik:v3.8.1
+    image: traefik:v3.8.3
     healthcheck:
       test: ["CMD", "traefik", "healthcheck"]
       interval: 30s
