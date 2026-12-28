@@ -18,6 +18,7 @@ updates:
       - /docker/romm-sync-bridge
       - /docker/romm
       - /docker/rommarr
+      - /docker/sablier
       - /docker/seerr
       - /docker/sonarr
       - /docker/soularr

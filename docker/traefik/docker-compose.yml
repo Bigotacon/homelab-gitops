@@ -13,6 +13,7 @@ services:
 
     networks:
       - proxynet
+      - sablier-control
 
     ports:
       - "80:80"
@@ -43,3 +44,6 @@ configs:
 networks:
   proxynet:
     external: true
+  sablier-control:
+    name: sablier-control
+    internal: true

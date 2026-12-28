@@ -64,3 +64,12 @@ returns HTTP 200 and `OK`, then verify the existing HTTPS routes and Docker
 health status. Configure Kuma HTTP monitors for that URL. Roll back by reverting
 the change and syncing/redeploying the previous configuration. Keep
 `HOST_LAN_IP` for other projects that use it.
+
+## On-demand applications
+
+The pinned Sablier plugin requires Traefik v3.8+. Traefik owns the internal
+`sablier-control` network; only the standalone [Sablier service](../sablier/)
+joins it on hosts where on-demand workloads are enabled. Deploy Traefik first
+with Sync Files enabled and verify existing routes and plugin loading before
+starting Sablier. The plugin is loaded on both hosts, even where unused.
+Keep the network until Sablier is disconnected. No Sablier API port is exposed.
