@@ -56,6 +56,8 @@ MEDIA_DIRECTORIES=(
     sync/retroarch
     sync/retroarch/saves
     sync/retroarch/states
+    sync/dolphin
+    sync/dolphin/GC
 )
 
 # Identify the application user.
