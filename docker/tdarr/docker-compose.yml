@@ -1,0 +1,51 @@
+---
+services:
+  tdarr:
+    image: ghcr.io/haveagitgat/tdarr:3.01.00@sha256:5b3b8d4e54f41738d12ff71705cf8eb8e90fcbcc05209c331853aef119879992
+    container_name: tdarr
+    restart: unless-stopped
+    networks:
+      - proxynet
+    environment:
+      - PUID=${PUID:?Set PUID}
+      - PGID=${PGID:?Set PGID}
+      - TZ=${TZ:?Set TZ}
+      - serverIP=0.0.0.0
+      - serverPort=8266
+      - webUIPort=8265
+      - internalNode=true
+      - inContainer=true
+      - nodeName=tdarr-local
+      - auth=true
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    group_add:
+      - "${TDARR_RENDER_GID:?Set TDARR_RENDER_GID}"
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/tdarr/server:/app/server
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/tdarr/configs:/app/configs
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/tdarr/logs:/app/logs
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/tdarr/cache:/temp
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/movies
+        target: /data/movies
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/tvshows
+        target: /data/tvshows
+        bind:
+          create_host_path: false
+
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.tdarr.loadbalancer.server.port=8265
+      - traefik.http.routers.tdarr.rule=Host(`tdarr.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.tdarr.entrypoints=websecure
+      - traefik.http.routers.tdarr.tls=true
+      - traefik.http.routers.tdarr.tls.certresolver=duckdns
+      - traefik.http.routers.tdarr.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+
+networks:
+  proxynet:
+    external: true

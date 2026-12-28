@@ -22,6 +22,7 @@ updates:
       - /docker/sonarr
       - /docker/soularr
       - /docker/syncthing
+      - /docker/tdarr
       - /docker/traefik
       - /docker/vpn
       - /docker/vpn/gluetun
