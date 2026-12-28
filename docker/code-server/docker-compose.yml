@@ -1,0 +1,60 @@
+---
+services:
+  code-server:
+    image: "ghcr.io/linuxserver/code-server:4.151.0-ls387@\
+      sha256:a7793de717dd29d06c4bc15f99ff0a2bd304954592534ae9694f1b87f1b7a1b3"
+    container_name: code-server
+    restart: "no"
+    cpus: 2.0
+    mem_limit: 2g
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "3", "http://127.0.0.1:8443/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    networks:
+      - proxynet
+    environment:
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+      TZ: ${TZ:?Set TZ}
+      PASSWORD: ${CODE_SERVER_PASSWORD:?Set CODE_SERVER_PASSWORD}
+      DEFAULT_WORKSPACE: /config/workspace
+    volumes:
+      - type: bind
+        source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/code-server/config
+        target: /config
+    labels:
+      - sablier.enable=true
+      - sablier.group=code-server
+      - traefik.enable=true
+      - traefik.docker.allownonrunning=true
+      - traefik.http.services.code-server.loadbalancer.server.port=8443
+      - traefik.http.routers.code-server.rule=Host(`code-server.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.code-server.entrypoints=websecure
+      - traefik.http.routers.code-server.tls=true
+      - traefik.http.routers.code-server.tls.certresolver=duckdns
+      - traefik.http.routers.code-server.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+      - traefik.http.routers.code-server.middlewares=code-server-private,code-server-auth,code-server-wake
+      - "traefik.http.middlewares.code-server-private.ipallowlist.sourcerange=\
+        ${CODE_SERVER_ALLOWED_IPS:?Set CODE_SERVER_ALLOWED_IPS}"
+      - traefik.http.middlewares.code-server-auth.basicauth.users=${CODE_SERVER_AUTH_USERS:?Set CODE_SERVER_AUTH_USERS}
+      - traefik.http.middlewares.code-server-auth.basicauth.removeheader=true
+      - traefik.http.middlewares.code-server-wake.plugin.sablier.group=code-server
+      - traefik.http.middlewares.code-server-wake.plugin.sablier.sablierUrl=http://sablier:10000
+      - traefik.http.middlewares.code-server-wake.plugin.sablier.sessionDuration=30m
+      - traefik.http.middlewares.code-server-wake.plugin.sablier.keepAliveInterval=30s
+      - traefik.http.middlewares.code-server-wake.plugin.sablier.failOpen=false
+      - traefik.http.middlewares.code-server-wake.plugin.sablier.dialTimeout=2s
+      - traefik.http.middlewares.code-server-wake.plugin.sablier.dynamic.displayName=Code Server
+      - traefik.http.middlewares.code-server-wake.plugin.sablier.dynamic.showDetails=false
+      - traefik.http.middlewares.code-server-wake.plugin.sablier.blocking.timeout=2m
+      - 'traefik.http.middlewares.code-server-wake.plugin.sablier.ignoreUserAgent=(?i)uptime[- ]?kuma|uptimerobot'
+      - com.centurylinklabs.watchtower.enable=false
+
+networks:
+  proxynet:
+    external: true
