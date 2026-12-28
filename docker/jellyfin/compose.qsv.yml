@@ -1,0 +1,14 @@
+---
+services:
+  jellyfin:
+    extends:
+      file: docker-compose.yml
+      service: jellyfin
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128:rw
+    group_add:
+      - "${JELLYFIN_RENDER_GID:?Set JELLYFIN_RENDER_GID to the render device group ID}"
+
+networks:
+  proxynet:
+    external: true
