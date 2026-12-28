@@ -9,6 +9,7 @@ updates:
       - /docker/beszel
       - /docker/bookorbit
       - /docker/flaresolverr
+      - /docker/homarr
       - /docker/jellyfin
       - /docker/lidarr
       - /docker/paperless-ngx

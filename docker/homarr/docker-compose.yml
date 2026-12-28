@@ -1,0 +1,31 @@
+---
+services:
+  homarr:
+    image: ghcr.io/homarr-labs/homarr:v2.17.1@sha256:b0b3ce2b5c025331b78c899938eefc56e073bfe973cb387a0d44957cf60ef33a
+    container_name: homarr
+    restart: unless-stopped
+    # Inherit the pinned image's /api/health/live healthcheck.
+    networks:
+      - proxynet
+    environment:
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+      TZ: ${TZ:?Set TZ}
+      SECRET_ENCRYPTION_KEY: ${HOMARR_SECRET_ENCRYPTION_KEY:?Set HOMARR_SECRET_ENCRYPTION_KEY}
+      AUTH_PROVIDERS: credentials
+      ENABLE_DOCKER: "false"
+      ENABLE_KUBERNETES: "false"
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/homarr/appdata:/appdata
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.homarr.loadbalancer.server.port=7575
+      - traefik.http.routers.homarr.rule=Host(`homarr.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.homarr.entrypoints=websecure
+      - traefik.http.routers.homarr.tls=true
+      - traefik.http.routers.homarr.tls.certresolver=duckdns
+      - traefik.http.routers.homarr.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+
+networks:
+  proxynet:
+    external: true
