@@ -29,19 +29,11 @@ services:
       - type: bind
         source: ${MEDIA_PATH:?Set MEDIA_PATH}/movies
         target: /data/movies
-        read_only: true
         bind:
           create_host_path: false
       - type: bind
         source: ${MEDIA_PATH:?Set MEDIA_PATH}/tvshows
         target: /data/tvshows
-        read_only: true
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ${MEDIA_PATH:?Set MEDIA_PATH}/tdarr-pilot
-        target: /data/tdarr-pilot
-        read_only: false
         bind:
           create_host_path: false
 
