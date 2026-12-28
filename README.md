@@ -122,7 +122,7 @@ An existing `Media` directory keeps its spelling. Mixed root and nested librarie
 multiple candidates, symlinks and conflicting fstab entries stop setup for review.
 Resolve ambiguity from a backup-aware inventory before rerunning. No files are moved.
 The script prepares `downloads/aurral`, `sync/retroarch/saves`, `sync/retroarch/states`,
-legacy `sync/saves`, `sync/states` and the other
+`sync/dolphin/GC`, legacy `sync/saves`, `sync/states` and the other
 service directories beneath the chosen path. Save the reported UUID for verification.
 
 A failed setup attempts to unmount only the mount it created. Directories already
