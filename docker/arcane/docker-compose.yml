@@ -1,7 +1,7 @@
 ---
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3.3.1
+    image: ghcr.io/getarcaneapp/manager:v3.5.1
     container_name: arcane
     restart: always
     cgroup: host
