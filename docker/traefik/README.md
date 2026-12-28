@@ -51,9 +51,10 @@ data; no DHCP cutover is part of this change.
 ## Private health monitoring
 
 The dedicated `/ping` entry point listens on container port 8080. The host
-port defaults to loopback; for remote Uptime Kuma monitoring set
-the shared `HOST_LAN_IP` in each host's Arcane scope to its reserved private
-LAN IPv4 address. Check for project-specific values that override the scope. Never use `0.0.0.0` or a public address, and do not forward port 8080
+port requires an explicit `HOST_LAN_IP`; missing or empty values fail Compose
+interpolation. For local-only development explicitly set `127.0.0.1`. For remote
+Uptime Kuma monitoring set `HOST_LAN_IP` in each host's Arcane scope to its
+reserved private LAN IPv4 address. Check for project-specific values that override the scope. Never use `0.0.0.0` or a public address, and do not forward port 8080
 on the router. Restrict TCP 8080 to trusted monitoring sources using the host’s
 Docker-aware firewall policy; ordinary UFW input rules alone may not restrict
 Docker-published ports. Verify port availability before redeployment.
