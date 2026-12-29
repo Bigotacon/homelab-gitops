@@ -15,7 +15,8 @@ using the Webtop project, not a direct Sablier UI.
 2. Register `docker/sablier/docker-compose.yml` as a separate Arcane Git Sync
    on the same host, following main after approval, with Sync Files enabled
    (the HAProxy config must be included). Set TZ from the host environment.
-3. Verify Sablier Docker health and logs; then enroll Webtop as its own Git Sync.
+3. Verify both HAProxy and Sablier are healthy; then enroll Webtop as its own Git Sync.
+   Sablier waits for the proxy's Docker API ping to succeed before starting.
    Do not attach unrelated services or the Webtop container to the control/API networks.
    Do not create duplicate Compose projects.
 
@@ -26,12 +27,36 @@ Sablier discovers containers with `sablier.enable=true` and a unique
 and Sablier middleware, not a new Sablier service. Do not enable pause or
 resource-throttling modes without extending/reviewing the Docker ACL.
 
+## Arcane file permissions
+
+Arcane v3.3.1's Git Sync writes non-executable synced files using
+`ARCANE_FILE_PERM` (this repository sets `0600`). Docker Compose v5.8.1,
+used by this Arcane release, bind-mounts file-backed configs read-only and
+preserves the source file's ownership and mode. Setting a Compose config
+`mode` or `uid` does not correct the host file permissions. With all Linux
+capabilities dropped, UID 0 in HAProxy cannot read a 0600 config owned by
+Arcane's non-root user. The proxy exits and Sablier cannot connect.
+
+Keep Arcane's restrictive file mode. Restore only the usual Docker
+`DAC_OVERRIDE` capability to HAProxy so it can read the config. The root
+filesystem and both mounts remain read-only; the Docker API HTTP ACL,
+private network, no-new-privileges and all other dropped capabilities remain
+unchanged. Sablier itself gains no privileges. No host chmod, new environment
+variable or script is required, including after another Git Sync. This does
+broaden discretionary file access for the proxy inside its container; the
+read-only mounts and API allowlist are retained. Compose Check reproduces
+0600 permissions, verifies the old configuration fails, starts both pinned
+containers and tests the permitted ping and a denied API endpoint.
+
+Source: [Arcane v3.3.1 sync writer](https://github.com/getarcaneapp/arcane/blob/v3.3.1/backend/pkg/projects/fs_writer.go),
+[Compose v5.8.1 file-config mounts](https://github.com/docker/compose/blob/v5.8.1/pkg/compose/create.go).
+
 ## Security and lifecycle
 
 The proxy uses the HAProxy 3.2 LTS Alpine patch release, pinned by version and
 multi-architecture registry digest. The Sablier image is also digest-pinned.
 Verify manifest availability when updating either image; Compose Check validates
-the ACL using the exact pinned proxy image, not a separate test version.
+the ACL and clean startup using the exact pinned images, not separate test versions.
 
 Only the isolated HAProxy socket proxy mounts the Docker socket. Its read-only
 mount is not a Docker API permission boundary; the default-deny HTTP ACL is.
