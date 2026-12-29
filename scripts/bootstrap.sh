@@ -242,7 +242,7 @@ fi
 sudo -u "$APP_USER" test -x "$DOCKER_BASE_PATH" || { echo 'Application user cannot traverse /docker'; exit 1; }
 
 for path in arcane arcane/data arcane/projects aurral aurral/config bookorbit bookorbit/app \
-    jellyfin jellyfin/library lidarr lidarr/library paperless-ngx paperless-ngx/data \
+    jellyfin jellyfin/library lidarr lidarr/library metube metube/state paperless-ngx paperless-ngx/data \
     paperless-ngx/media paperless-ngx/consume paperless-ngx/export prowlarr prowlarr/config \
     qbittorrent qbittorrent/config radarr radarr/library romarr slskd sonarr sonarr/config \
     soularr syncthing uptime-kuma; do
@@ -266,7 +266,7 @@ for access in -r -w -x; do
     fi
 done
 
-for path in arcane/data arcane/projects aurral/config paperless-ngx/data paperless-ngx/media \
+for path in arcane/data arcane/projects aurral/config metube/state paperless-ngx/data paperless-ngx/media \
     paperless-ngx/consume paperless-ngx/export slskd soularr uptime-kuma; do
     if ! sudo -u "$APP_USER" test -w "$DOCKER_BASE_PATH/$path" ||
        ! sudo -u "$APP_USER" test -x "$DOCKER_BASE_PATH/$path"; then

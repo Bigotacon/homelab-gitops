@@ -1,0 +1,60 @@
+---
+name: metube
+
+services:
+  metube:
+    image: "ghcr.io/alexta69/metube:2026.12.25@\
+      sha256:15d846d0d1f1aefc49f8b8e1f975023bd5701a1c9d3e2c45c6005f26196232df"
+    container_name: metube
+    restart: unless-stopped
+    cpus: 2.0
+    mem_limit: 2g
+    stop_grace_period: 60s
+    user: "${PUID:?Set PUID}:${PGID:?Set PGID}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - proxynet
+    environment:
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+      TZ: ${TZ:?Set TZ}
+      CHOWN_DIRS: "false"
+      UMASK: "027"
+      DOWNLOAD_DIR: /downloads
+      AUDIO_DOWNLOAD_DIR: /downloads
+      TEMP_DIR: /downloads
+      STATE_DIR: /state
+      MAX_CONCURRENT_DOWNLOADS: ${METUBE_MAX_CONCURRENT_DOWNLOADS:-1}
+      ALLOW_PRIVATE_ADDRESSES: "false"
+      ALLOW_YTDL_OPTIONS_OVERRIDES: "false"
+      DOWNLOAD_DIRS_INDEXABLE: "false"
+      DELETE_FILE_ON_TRASHCAN: "false"
+    volumes:
+      - type: bind
+        source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/metube/state
+        target: /state
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads/metube
+        target: /downloads
+        bind:
+          create_host_path: false
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.metube.loadbalancer.server.port=8081
+      - traefik.http.routers.metube.rule=Host(`metube.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.metube.entrypoints=websecure
+      - traefik.http.routers.metube.tls=true
+      - traefik.http.routers.metube.tls.certresolver=duckdns
+      - traefik.http.routers.metube.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+      - traefik.http.routers.metube.middlewares=metube-auth
+      - traefik.http.middlewares.metube-auth.basicauth.users=${METUBE_BASIC_AUTH_USERS:?Set METUBE_BASIC_AUTH_USERS}
+      - traefik.http.middlewares.metube-auth.basicauth.removeheader=true
+
+networks:
+  proxynet:
+    external: true

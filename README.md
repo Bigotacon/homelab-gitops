@@ -121,7 +121,7 @@ each Arcane project.** A project-specific `.env` can override the shared value.
 An existing `Media` directory keeps its spelling. Mixed root and nested libraries,
 multiple candidates, symlinks and conflicting fstab entries stop setup for review.
 Resolve ambiguity from a backup-aware inventory before rerunning. No files are moved.
-The script prepares `downloads/aurral`, `sync/retroarch/saves`, `sync/retroarch/states`,
+The script prepares `downloads/aurral`, `downloads/metube`, `sync/retroarch/saves`, `sync/retroarch/states`,
 `sync/dolphin/GC`, legacy `sync/saves`, `sync/states` and the other
 service directories beneath the chosen path. Save the reported UUID for verification.
 
@@ -214,6 +214,10 @@ test -e .env || cp .env.example .env
 docker compose --env-file ../../.env --env-file .env config --quiet
 docker compose --env-file ../../.env --env-file .env up -d
 ```
+
+## MeTube
+
+[MeTube](docker/metube/) provides authenticated, always-on downloads of authorized media through Traefik HTTPS. It keeps its state on application storage and downloaded files on the media drive.
 
 ## Networking Toolbox
 
