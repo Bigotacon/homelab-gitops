@@ -19,7 +19,7 @@ The Compose service sets `SERVER_IDLE_TIMEOUT=240` seconds. Zerobyte uses this s
 
 ## OneDrive repository setup
 
-1. Configure and authorize an Rclone OneDrive remote on the G3 using the host path configured by `RCLONE_CONFIG_PATH` (default: `/var/lib/picaro-house/rclone`). Keep the Rclone configuration and tokens private; never commit them. The directory must exist before the Compose project starts; it is mounted read-only inside Zerobyte.
+1. Configure and authorize an Rclone OneDrive remote on the G3 using the host path configured by `RCLONE_CONFIG_PATH` (default: `/var/lib/picaro-house/rclone`). Keep the Rclone configuration and tokens private; never commit them. The directory must exist before the Compose project starts. Zerobyte receives read/write access to this dedicated directory because Rclone must persist refreshed OAuth access/refresh tokens. Do not place unrelated files in this directory; the rest of the host filesystem and the source mounts remain read-only.
 2. In Zerobyte, create an Rclone repository targeting the configured OneDrive remote. A suggested destination is `Backups/Picaro-House/G3`.
 3. Enable repository encryption and store the repository password/recovery material somewhere independent of the G3 and OneDrive.
 4. Run a small initial backup and verify that it completes before adding the remaining jobs.
@@ -59,4 +59,4 @@ After merging, let Arcane Git Sync deploy the image upgrade. The persistent `/va
 
 - v0.47.1 is the current stable upstream release selected for this deployment. It includes the v0.47.0 bundled Rclone update (1.76.1) and the v0.47.1 fix for an SMB mounting regression introduced in v0.47.0.
 - The v0.47.0 release changes the remote-agent protocol to version 3. This Compose project does not enable Zerobyte remote agents, so there are no paired agents to upgrade as part of this change. If remote agents are enabled later, upgrade the server and all agents together.
-- The Rclone configuration bind mount is read-only and fails closed if the host configuration directory is missing. Configure or refresh OAuth credentials on the host, then restart Zerobyte to load updated tokens.
+- The Rclone configuration bind mount is read/write and fails closed if the host configuration directory is missing. This is required for Rclone to persist OAuth token refreshes. The mount is limited to the dedicated `RCLONE_CONFIG_PATH` directory; keep that directory restricted to the service account/root and do not store unrelated host files there.
