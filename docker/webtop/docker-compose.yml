@@ -32,10 +32,7 @@ services:
       - traefik.http.routers.webtop.tls=true
       - traefik.http.routers.webtop.tls.certresolver=duckdns
       - traefik.http.routers.webtop.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
-      - traefik.http.routers.webtop.middlewares=webtop-private,webtop-auth,webtop-wake
-      - traefik.http.middlewares.webtop-private.ipallowlist.sourcerange=${WEBTOP_ALLOWED_IPS:?Set WEBTOP_ALLOWED_IPS}
-      - traefik.http.middlewares.webtop-auth.basicauth.users=${WEBTOP_AUTH_USERS:?Set WEBTOP_AUTH_USERS}
-      - traefik.http.middlewares.webtop-auth.basicauth.removeheader=false
+      - traefik.http.routers.webtop.middlewares=webtop-wake
       - traefik.http.middlewares.webtop-wake.plugin.sablier.group=webtop
       - traefik.http.middlewares.webtop-wake.plugin.sablier.sablierUrl=http://sablier:10000
       - traefik.http.middlewares.webtop-wake.plugin.sablier.sessionDuration=30m
