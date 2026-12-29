@@ -22,6 +22,11 @@ services:
       - type: bind
         source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/webtop/config
         target: /config
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}
+        target: /media
+        bind:
+          create_host_path: false
     labels:
       - sablier.enable=true
       - sablier.group=webtop
