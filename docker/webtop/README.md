@@ -11,7 +11,9 @@ to retain the agreed lightweight desktop and avoid an unrequested OS change.
 ## Deploy after approval
 
 Deploy the updated existing Traefik project and standalone [Sablier](../sablier/)
-before creating Webtop. Use Arcane Git Sync on main for
+before creating Webtop. Create the dedicated bridge once with
+`docker network create webtop-storage` (or the configured
+`WEBTOP_STORAGE_NETWORK` name) before syncing/redeploying Webtop. Use Arcane Git Sync on main for
 `docker/webtop/docker-compose.yml`, with Sync Files enabled and the intended
 host environment. Do not create a duplicate project. Webtop has no Compose
 profile: Arcane can create it normally. Sablier's external-start handling
@@ -53,6 +55,38 @@ active downloads and Syncthing folders. Media access uses host filesystem
 permissions; do not change ownership recursively to work around errors.
 Keep the desktop restricted to trusted users and do not expose host root,
 Docker data or the Docker socket. Back up important media separately.
+
+## Network file access
+
+The pinned LinuxServer universal-package-install mod installs Alpine GVfs
+WebDAV/SMB backends and OpenSSH client at startup. The package list is
+configurable through `WEBTOP_NETWORK_PACKAGES`. Native installation can
+extend cold-start time and depends on the Alpine package repositories.
+The mod uses a published commit tag; OS packages come from the pinned
+image's Alpine repositories. No host network mode or additional published
+ports are needed. Webtop uses `proxynet` explicitly for Traefik routing.
+
+In Thunar press Ctrl+L, enter the location, and Ctrl+D to bookmark.
+
+| Destination | Example URI |
+| --- | --- |
+| OneDrive | `dav://rclone-onedrive:8080/` |
+| Windows gaming PC | `smb://GAMING-PC/Share` |
+| Raspberry Pi | `sftp://bigotacon@192.168.1.172/` |
+| G3 | `sftp://bigotacon@192.168.1.187/` |
+
+Replace Windows examples with a real authenticated share; use the LAN IP
+if discovery fails. Windows SMB sharing/firewall and SSH/SFTP on Linux
+must already be enabled. Verify SSH host keys, use normal host credentials
+and limit access with filesystem permissions. No device addresses or logins
+are required in Compose. Deploy the independent
+[OneDrive project](../rclone-onedrive/) for cloud access. Both projects
+must use the same `WEBTOP_STORAGE_NETWORK` on the Docker host.
+
+After redeploy verify `docker exec webtop apk info -e gvfs-dav gvfs-smb openssh-client-default`
+and test Thunar connections, disposable file copies in both directions,
+HTTPS routing and cold wake after Sablier shutdown. Direct addresses are
+sufficient; automatic network discovery is optional.
 
 ## Session semantics and verification gate
 
