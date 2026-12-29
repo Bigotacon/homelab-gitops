@@ -25,7 +25,7 @@ services:
       - type: bind
         source: ${RCLONE_CONFIG_PATH:-/var/lib/picaro-house/rclone}
         target: /root/.config/rclone
-        read_only: true
+        read_only: false
         bind:
           create_host_path: false
       - type: bind
