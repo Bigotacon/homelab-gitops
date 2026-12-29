@@ -11,6 +11,7 @@ updates:
       - /docker/code-server
       - /docker/flaresolverr
       - /docker/homarr
+      - /docker/it-tools
       - /docker/jellyfin
       - /docker/lidarr
       - /docker/networking-toolbox

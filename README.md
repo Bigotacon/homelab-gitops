@@ -155,6 +155,10 @@ package installation, physical USB storage and power recovery on the G3.
 For an existing Docker host or local development, use the manual steps below.
 After production bootstrap, skip network creation and cloning if already completed.
 
+## IT-Tools
+
+[IT-Tools](docker/it-tools/) provides browser-based developer utilities behind authenticated Traefik access.
+
 ## Getting Started
 
 ### Prerequisites
