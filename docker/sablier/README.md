@@ -28,6 +28,11 @@ resource-throttling modes without extending/reviewing the Docker ACL.
 
 ## Security and lifecycle
 
+The proxy uses the HAProxy 3.2 LTS Alpine patch release, pinned by version and
+multi-architecture registry digest. The Sablier image is also digest-pinned.
+Verify manifest availability when updating either image; Compose Check validates
+the ACL using the exact pinned proxy image, not a separate test version.
+
 Only the isolated HAProxy socket proxy mounts the Docker socket. Its read-only
 mount is not a Docker API permission boundary; the default-deny HTTP ACL is.
 The ACL permits version/ping, event stream, container list/inspect and

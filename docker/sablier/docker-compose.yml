@@ -1,7 +1,7 @@
 ---
 services:
   sablier:
-    image: sablierapp/sablier:1.22.2
+    image: sablierapp/sablier:1.22.2@sha256:407cb046b6b155bbc0f9b007ef36e5d77569e319478e8eb7561f607f29455f53
     container_name: sablier
     restart: unless-stopped
     command:
@@ -37,7 +37,7 @@ services:
       traefik.enable: "false"
 
   sablier-socket-proxy:
-    image: haproxy:3.4.11-alpine
+    image: haproxy:3.2.31-alpine@sha256:c0549a2257106a65840849d9b4f30a3deb38274834663498067439c233c17249
     container_name: sablier-socket-proxy
     restart: unless-stopped
     # Root is needed to open the host socket; drop all Linux capabilities.
