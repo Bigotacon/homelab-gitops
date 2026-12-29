@@ -63,15 +63,16 @@ then remove the Traefik network only when no consumer is attached.
 Trivy v0.77.0 remote image scans identified residual HIGH findings in the
 published pins. No CRITICAL findings were reported for these four images.
 Updating Traefik to v3.8.3 reduced HIGH package findings from 19 to 3;
-updating Webtop to f5434e18-ls336 reduced HIGH/CRITICAL findings from
-148/8 to 8/0. Counts are per package finding, not unique CVEs, and can change.
+updating Webtop to alpine-xfce-16a5146e-ls9 reduced HIGH/CRITICAL findings
+from 148/8 to 6/0. The new upstream default (Ubuntu) had 8/0; the explicit
+Alpine XFCE flavor preserves the original desktop and had fewer findings. Counts are per package finding, not unique CVEs, and can change.
 
 - HAProxy and Traefik: CVE-2026-124747 in BusyBox (FTP resume). HAProxy
   uses only the private HTTP-to-Unix-socket proxy route; no FTP is configured.
   The official Debian HAProxy variant had additional unresolved HIGH findings.
 - Sablier: CVE-2026-97044 in Go x/net. v1.22.2 remains the latest stable
   release checked. Restrict API access to the control network.
-- Webtop: residual shadow-utils and Go findings. Keep the desktop private and
+- Webtop: residual TeX Live, Vim and setuptools findings. Keep the desktop private and
   authenticate before wake. Review the new image on disposable Docker before
   approving rollout, particularly desktop compatibility and persistent data.
 

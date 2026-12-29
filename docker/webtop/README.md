@@ -1,10 +1,12 @@
 # Webtop on demand
 
-One shared LinuxServer desktop, 2 CPU cores and 2 GiB RAM, with persistent
+One shared LinuxServer Alpine XFCE desktop, 2 CPU cores and 2 GiB RAM, with persistent
 `/config`. When stopped, Webtop uses no running-container CPU/RAM. Sablier and
 its Docker API proxy remain running. No host ports, GPU, media mounts, Docker
 socket or privileged mode. The desktop terminal has elevated rights inside
 the container; keep access private to trusted users on LAN/Tailscale.
+The upstream default changed to Ubuntu; use the explicit Alpine XFCE release
+to retain the agreed lightweight desktop and avoid an unrequested OS change.
 
 ## Deploy after approval
 

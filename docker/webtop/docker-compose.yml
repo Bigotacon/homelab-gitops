@@ -1,8 +1,8 @@
 ---
 services:
   webtop:
-    image: >-
-      ghcr.io/linuxserver/webtop:f5434e18-ls336@sha256:911f82450d51c91453393b425e3b3d3ff24acbc2f2ca9b5a54901945d8c94ea6
+    image: "ghcr.io/linuxserver/webtop:alpine-xfce-16a5146e-ls9@\
+      sha256:aa51e75562fa1258148615b86f8094ff437d5c645c216c8e46617cbc21433862"
     container_name: webtop
     restart: "no"
     cpus: 2.0
