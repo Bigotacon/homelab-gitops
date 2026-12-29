@@ -1,4 +1,6 @@
 ---
+name: webtop
+
 services:
   webtop:
     image: "ghcr.io/linuxserver/webtop:alpine-xfce-16a5146e-ls9@\
