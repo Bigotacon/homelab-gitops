@@ -211,6 +211,10 @@ docker compose --env-file ../../.env --env-file .env config --quiet
 docker compose --env-file ../../.env --env-file .env up -d
 ```
 
+## Networking Toolbox
+
+[Networking Toolbox](docker/networking-toolbox/) provides DNS, TLS and subnet diagnostics behind authenticated Traefik access.
+
 ## Configuration
 
 ### Shared host environment (local development)
