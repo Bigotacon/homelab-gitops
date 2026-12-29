@@ -45,6 +45,7 @@ MEDIA_DIRECTORIES=(
     tv
     backups
     downloads/aurral
+    downloads/metube
     downloads/movies
     downloads/tvshows
     downloads/music
