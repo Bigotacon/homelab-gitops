@@ -49,10 +49,50 @@ jobs:
           done
           exit "$status"
 
-      - name: Validate Sablier Docker API ACL syntax
+      - name: Validate Sablier startup with Arcane-style config permissions
+        working-directory: docker/sablier
         run: |
-          image=$(cd docker/sablier && docker compose --env-file .env.example config --format json |
+          set -euo pipefail
+          # Arcane writes ordinary synced files with ARCANE_FILE_PERM=0600.
+          # The runner owns this file as a non-root user, just like Arcane.
+          chmod 0600 config/haproxy.cfg
+          test "$(stat -c %a config/haproxy.cfg)" = 600
+          test "$(stat -c %u config/haproxy.cfg)" != 0
+          image=$(docker compose --env-file .env.example config --format json |
             jq -er '.services["sablier-socket-proxy"].image')
-          docker run --rm --network none \
-            -v "$PWD/docker/sablier/config/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" \
-            "$image" haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg
+
+          # Confirm the old capability configuration actually reproduces the failure.
+          if output=$(docker run --rm --network none --user 0:0 --read-only \
+            --cap-drop ALL --security-opt no-new-privileges \
+            -v "$PWD/config/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" \
+            "$image" haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg 2>&1); then
+            echo "::error::Expected restricted config to be unreadable without DAC_OVERRIDE"
+            exit 1
+          fi
+          printf '%s\n' "$output" | grep -i 'permission denied'
+
+          docker network create --internal sablier-control
+          cleanup() {
+            docker compose --env-file .env.example logs --no-color || true
+            docker compose --env-file .env.example down || true
+            docker network rm sablier-control || true
+          }
+          trap cleanup EXIT
+
+          docker compose --env-file .env.example run --rm --no-deps \
+            sablier-socket-proxy haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg
+          docker compose --env-file .env.example up -d --wait --wait-timeout 120
+          for container in sablier sablier-socket-proxy; do
+            test "$(docker inspect "$container" --format '{{.State.Health.Status}}')" = healthy
+            test "$(docker inspect "$container" --format '{{.RestartCount}}')" = 0
+          done
+          docker compose --env-file .env.example exec -T sablier /bin/sablier health
+          test "$(docker compose --env-file .env.example exec -T sablier-socket-proxy \
+            wget -q -O - http://127.0.0.1:2375/_ping)" = OK
+          # GET /info is intentionally outside the proxy's allowlist.
+          if denied=$(docker compose --env-file .env.example exec -T sablier-socket-proxy \
+            wget -S -O /dev/null http://127.0.0.1:2375/info 2>&1); then
+            echo "::error::Docker API allowlist unexpectedly permitted /info"
+            exit 1
+          fi
+          printf '%s\n' "$denied" | grep -E '403 Forbidden'
