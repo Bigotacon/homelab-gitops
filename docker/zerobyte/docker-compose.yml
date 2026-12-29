@@ -52,7 +52,7 @@ services:
       - traefik.http.routers.zerobyte.entrypoints=websecure
       - traefik.http.routers.zerobyte.tls=true
       - traefik.http.routers.zerobyte.tls.certresolver=duckdns
-      - traefik.http.routers.zerobyte.tls.domains[0].main=*. ${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+      - traefik.http.routers.zerobyte.tls.domains[0].main=*${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
  
 networks:
   proxynet:
