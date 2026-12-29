@@ -8,6 +8,7 @@ updates:
       - /docker/beszel-agent
       - /docker/beszel
       - /docker/bookorbit
+      - /docker/code-server
       - /docker/flaresolverr
       - /docker/homarr
       - /docker/jellyfin
