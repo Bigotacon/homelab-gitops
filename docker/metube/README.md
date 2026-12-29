@@ -11,9 +11,9 @@
 
 Always running with `restart: unless-stopped` so downloads and subscription checks can continue when the browser closes. No Sablier dependency; the service does not stop based on UI inactivity. Docker starts it after reboot unless intentionally stopped. The image provides its own HTTP health check on internal port 8081. No host port is published, avoiding existing 8081 conflicts. Traefik and the external `proxynet` network are required.
 
-The app uses normal host internet egress, not Gluetun; it does not alter or join the existing VPN project. Keep access on trusted LAN/Tailscale paths and do not add router port forwards. MeTube does not provide its own login, so the entire routed site uses Traefik BasicAuth over HTTPS. Other containers on proxynet can still reach the internal port; the middleware protects routed requests, not direct container-to-container traffic.
+The app uses normal host internet egress, not Gluetun; it does not alter or join the existing VPN project. Keep access on trusted LAN/Tailscale paths and do not add router port forwards. MeTube has no login protection in this configuration. HTTPS encrypts traffic but does not authenticate users; restrict access to trusted LAN/Tailscale clients and do not expose the service publicly. Other containers on proxynet can reach the internal port.
 
-The upstream release is pinned by multi-architecture GHCR manifest digest (amd64 and arm64). Update through Dependabot/reviewed PRs, not runtime yt-dlp nightly updates. The container runs with the configured non-root UID/GID, no additional capabilities and no privilege escalation. The default is one concurrent download, with a 2 CPU / 2 GiB ceiling to leave resources for Jellyfin and other services. Private-address downloads and arbitrary yt-dlp UI overrides are disabled.
+The upstream release is pinned by multi-architecture GHCR manifest digest (amd64 and arm64). Update through Dependabot/reviewed PRs, not runtime yt-dlp nightly updates. The container runs with the configured non-root UID/GID, no additional capabilities and no privilege escalation. The Compose configuration sets one concurrent download, with a 2 CPU / 2 GiB ceiling to leave resources for Jellyfin and other services. Private-address downloads and arbitrary yt-dlp UI overrides are disabled.
 
 ## Storage and setup
 
@@ -35,11 +35,9 @@ If the verified MEDIA_PATH is nested, use that path instead. Adjust IDs to the r
 
 Keep media separate from Jellyfin and the *arr import folders; no automatic library import. With the current 500 GB SSD, check available disk space and avoid accidentally queuing large collections. App state is eligible for encrypted Zerobyte backup; include the state directory, verify restores, and restrict access because it may contain sensitive cookies. Downloads are optional backup data, not automatically included in the state backup.
 
-## Authentication and deployment
+## Deployment
 
-Supply the shared variables and `METUBE_BASIC_AUTH_USERS` in Arcane. Generate a new password hash locally using `htpasswd -nB <username>` (interactive password prompt; available in apache2-utils on Ubuntu). The value must be the entire username:hash line, not the plaintext password. For a local ignored .env, put that line in single quotes so Compose preserves dollar signs. When using Arcane's environment editor, provide the literal value and verify that the effective Traefik label contains the original hash, not an interpolated or doubled form; never publish the hash. Hashes in Docker labels are visible to users with Docker inspection privileges.
-
-`METUBE_MAX_CONCURRENT_DOWNLOADS` defaults to 1. The example authentication placeholder is only for CI and must be replaced.
+Supply only the shared host variables in Arcane, as listed in `.env.example`; no service-specific secret or variable is required.
 
 Use Arcane Git Sync after review and merge, not a second manually deployed instance. For local development only:
 
@@ -47,9 +45,9 @@ Use Arcane Git Sync after review and merge, not a second manually deployed insta
 cd docker/metube
 umask 077
 test -e .env || cp .env.example .env
-# Set host variables and a real authentication hash in the ignored .env.
+# Set host variables in the ignored .env.
 docker compose --env-file ../../.env --env-file .env config --quiet
 docker compose --env-file ../../.env --env-file .env up -d
 ```
 
-After deployment, verify container health, HTTPS and an unauthenticated HTTP 401, then sign in and test a small authorized download. Verify the output is on the intended SSD and state survives a container restart. Test subscriptions if needed. Monitor container health in Arcane/Beszel; for Uptime Kuma, either use an authenticated HTTPS monitor with private credentials or explicitly expect 401 to check the auth front door (the latter does not test the backend). No monitor or backup job is created by this Compose project.
+After deployment, verify container health, HTTPS access from the trusted network, and test a small authorized download. Verify the output is on the intended SSD and state survives a container restart. Test subscriptions if needed. Monitor container health in Arcane/Beszel; for Uptime Kuma, use an HTTPS monitor from the trusted network. No monitor or backup job is created by this Compose project.
