@@ -13,6 +13,7 @@ updates:
       - /docker/homarr
       - /docker/jellyfin
       - /docker/lidarr
+      - /docker/networking-toolbox
       - /docker/paperless-ngx
       - /docker/prowlarr
       - /docker/radarr
