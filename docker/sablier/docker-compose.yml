@@ -19,7 +19,8 @@ services:
       DOCKER_HOST: tcp://sablier-socket-proxy:2375
       TZ: ${TZ:?Set TZ}
     depends_on:
-      - sablier-socket-proxy
+      sablier-socket-proxy:
+        condition: service_healthy
     networks:
       - sablier-control
       - docker-api
@@ -40,10 +41,11 @@ services:
     image: haproxy:3.2.31-alpine@sha256:c0549a2257106a65840849d9b4f30a3deb38274834663498067439c233c17249
     container_name: sablier-socket-proxy
     restart: unless-stopped
-    # Root is needed to open the host socket; drop all Linux capabilities.
+    # Root opens the host socket; Arcane can own the read-only config at 0600.
     user: "0:0"
     read_only: true
     cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]
     security_opt:
       - no-new-privileges:true
     networks:
@@ -53,6 +55,12 @@ services:
         target: /usr/local/etc/haproxy/haproxy.cfg
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:2375/_ping | grep -qx OK"]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
     labels:
       traefik.enable: "false"
 
