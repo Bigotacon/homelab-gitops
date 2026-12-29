@@ -1,6 +1,6 @@
 # Zerobyte backups
 
-Zerobyte provides encrypted, versioned backups to an off-host repository such as OneDrive. The Compose project exposes backup sources as read-only mounts; repositories, schedules, retention and restore operations are configured in the Zerobyte UI and are not stored in Git.
+Zerobyte v0.47.1 provides encrypted, versioned backups to an off-host repository such as OneDrive. The Compose project exposes backup sources as read-only mounts; repositories, schedules, retention and restore operations are configured in the Zerobyte UI and are not stored in Git.
 
 ## Available paths inside Zerobyte
 
@@ -15,7 +15,7 @@ The `/sync` mount is deliberately read-only. Syncthing remains responsible for s
 
 ## OneDrive repository setup
 
-1. Configure and authorize an Rclone OneDrive remote on the G3 using the host path configured by `RCLONE_CONFIG_PATH` (default: `/var/lib/picaro-house/rclone`). Keep the Rclone configuration and tokens private; never commit them.
+1. Configure and authorize an Rclone OneDrive remote on the G3 using the host path configured by `RCLONE_CONFIG_PATH` (default: `/var/lib/picaro-house/rclone`). Keep the Rclone configuration and tokens private; never commit them. The directory must exist before the Compose project starts; it is mounted read-only inside Zerobyte.
 2. In Zerobyte, create an Rclone repository targeting the configured OneDrive remote. A suggested destination is `Backups/Picaro-House/G3`.
 3. Enable repository encryption and store the repository password/recovery material somewhere independent of the G3 and OneDrive.
 4. Run a small initial backup and verify that it completes before adding the remaining jobs.
@@ -47,4 +47,10 @@ These are proposed schedules, not preconfigured jobs. Configure retention in the
 
 ## Deployment
 
-After merging, let Arcane Git Sync deploy the Compose mount change. Verify `/sync` is visible in the Zerobyte container and confirm the OneDrive repository and a test restore before treating the backup plan as operational. No production deployment or backup job is performed by this pull request.
+After merging, let Arcane Git Sync deploy the image upgrade. The persistent `/var/lib/zerobyte` mount and existing `APP_SECRET` are preserved; do not delete or recreate the application data directory. Verify the container is healthy, `/sync` remains visible, and the repository configuration is intact. Then confirm the OneDrive repository and a test restore before treating the backup plan as operational. No production deployment or backup job is performed by this pull request.
+
+## Upgrade notes
+
+- v0.47.1 is the current stable upstream release selected for this deployment. It includes the v0.47.0 bundled Rclone update (1.76.1) and the v0.47.1 fix for an SMB mounting regression introduced in v0.47.0.
+- The v0.47.0 release changes the remote-agent protocol to version 3. This Compose project does not enable Zerobyte remote agents, so there are no paired agents to upgrade as part of this change. If remote agents are enabled later, upgrade the server and all agents together.
+- The Rclone configuration bind mount is read-only and fails closed if the host configuration directory is missing. Configure or refresh OAuth credentials on the host, then restart Zerobyte to load updated tokens.
