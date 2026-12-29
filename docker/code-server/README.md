@@ -14,9 +14,9 @@ Portable URL: `https://code-server.${TRAEFIK_BASE_DOMAIN}/`.
 
 ## Prerequisites and rollout
 
-**Depends on [PR #131](https://github.com/Bigotacon/homelab-gitops/pull/131).**
-Do not merge or deploy this project until the shared Traefik 3.8.1,
-Sablier 1.22.2 and plugin v1.6.0 implementation has passed local acceptance.
+**Depends on the shared [Sablier infrastructure](../sablier/).**
+Verify the installed Traefik, Sablier and plugin versions against the
+repository's pinned configuration and complete local acceptance before deployment.
 Deploy updated Traefik first, then standalone [Sablier](../sablier/), then
 code-server as a separate Arcane Git Sync on main after approval. Webtop is
 optional: each app has its own group, router and timer. No additional
@@ -27,22 +27,16 @@ Set the shared host environment in Arcane (DOCKER_BASE_PATH, PUID, PGID,
 TZ, TRAEFIK_BASE_DOMAIN) and provide private, per-project values:
 
 - CODE_SERVER_PASSWORD: unique strong password for code-server's login form.
-- CODE_SERVER_AUTH_USERS: one htpasswd bcrypt record for the outer Traefik
-  Basic Auth gate. Create it locally with `htpasswd -nB editor` and choose
-  a strong password distinct from the app password. Store the output as a
-  literal private Arcane variable/secret; single-quote the complete record
-  in a local Compose dotenv file to preserve dollar signs. Verify rendered
-  labels privately without logging credentials.
-- CODE_SERVER_ALLOWED_IPS: comma-separated trusted client CIDRs as seen by
-  Traefik; prefer individual /32 entries and verify source IPs under
-  Tailscale, subnet routing and Docker Desktop NAT. Never allow all IPs.
-
-Examples are placeholders for validation only. Do not commit secrets or open
-router ports. IP allowlist and Basic Auth run before wake; Traefik removes
-the outer Authorization header before proxying to code-server. After wake,
-code-server has its own password login (cookie session), independently
-protecting direct proxynet access. No SSO, published ports, privileged mode,
-host Docker socket, media mounts, or sudo password; no host administration.
+Examples are placeholders for validation only. No separate Traefik
+authentication or IP allowlist variables are required. Remove obsolete
+CODE_SERVER_AUTH_USERS and CODE_SERVER_ALLOWED_IPS from Arcane if previously
+configured. Requests trigger Sablier before code-server's native password
+login (cookie session). Anyone who can reach the wake URL can start the
+container; access to the IDE and direct proxynet access still require the
+native password. Verify LAN/Tailscale-only reachability before deployment.
+Do not commit secrets or open router ports. No SSO, published ports,
+privileged mode, host Docker socket, media mounts, or sudo password;
+no host administration.
 
     docker compose --env-file ../../.env --env-file .env config --quiet
 
@@ -90,10 +84,11 @@ Before production approval, exercise on a disposable local Docker Engine:
 
 1. Confirm #131 prerequisites: plugin loads, Sablier healthy, existing
    routes unaffected, code-server container exists and is stopped.
-2. Verify denied client receives 403 and allowed unauthenticated or invalid
-   Basic Auth receives 401 without waking. Authenticate and verify cold
-   start completes, then native code-server login and HTTPS Secure cookie.
-   Direct backend access must still require the app password.
+2. From a trusted network, confirm cold start can begin before login.
+   Verify native code-server login and HTTPS Secure cookie; invalid or
+   absent credentials must not grant IDE access. Direct backend access
+   must still require the app password. Untrusted networks must not be
+   able to reach the wake URL.
 3. Confirm /healthz becomes healthy and IDE and terminal WebSockets connect;
    verify Git and an extension install. Repeat after complete shutdown.
 4. Wake code-server alone; Webtop stays stopped. Wake Webtop separately and
