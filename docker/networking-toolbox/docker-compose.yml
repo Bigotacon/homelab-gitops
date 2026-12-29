@@ -17,12 +17,6 @@ services:
       - traefik.http.routers.networking-toolbox.entrypoints=websecure
       - traefik.http.routers.networking-toolbox.tls=true
       - traefik.http.routers.networking-toolbox.tls.certresolver=duckdns
-      - traefik.http.routers.networking-toolbox.middlewares=networking-toolbox-private,networking-toolbox-auth
-      - "traefik.http.middlewares.networking-toolbox-private.ipallowlist.sourcerange=\
-        ${NETWORKING_TOOLBOX_ALLOWED_IPS:?Set NETWORKING_TOOLBOX_ALLOWED_IPS}"
-      - "traefik.http.middlewares.networking-toolbox-auth.basicauth.users=\
-        ${NETWORKING_TOOLBOX_AUTH_USERS:?Set NETWORKING_TOOLBOX_AUTH_USERS}"
-      - traefik.http.middlewares.networking-toolbox-auth.basicauth.removeheader=true
 
 networks:
   proxynet:
