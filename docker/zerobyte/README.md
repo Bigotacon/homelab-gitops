@@ -31,6 +31,7 @@ Create these jobs in the Zerobyte UI after confirming the mounted paths are visi
 | `/sync/retroarch/states` | Daily | Save states can be larger and more emulator/version-sensitive |
 | `/sync/saves` and `/sync/states` | Daily, if used | Legacy directories; avoid duplicate jobs if they overlap the active folders |
 | Selected application configuration directories under `/docker` | Daily | Select only application data that is safe to back up while running |
+| `/docker/webtop/config` | While Webtop is stopped | Encrypted backup of desktop state, Online Accounts and keyring; verify restore |
 | `/system-backup` | Daily | Back up the artifacts actually produced by the host backup process |
 | `/backups` | Daily | Back up verified database exports and other prepared backup files |
 
@@ -43,6 +44,7 @@ These are proposed schedules, not preconfigured jobs. Configure retention in the
 - Do not back up movies, TV, downloads or ROM libraries to OneDrive by default. The intent is to protect irreplaceable configuration, documents, and game progress without consuming cloud storage on replaceable media.
 - Backups are not proven until a restore test succeeds. Test restoring a disposable save into a separate test directory before relying on the backup.
 - Keep the OneDrive/Rclone credentials, Zerobyte application secret and repository encryption password out of Git and out of the backup destination they protect.
+- Webtop native OneDrive access is separate from Zerobyte's Rclone backup remote. Treat Webtop's persistent config as sensitive: include hidden account and keyring directories only in an encrypted, access-controlled repository, retain independent recovery passwords, and verify backup and restore while Webtop is stopped. This is a UI-side job, not a Compose change.
 - The Pi's configuration is not included by these G3 mounts. Add a separate Pi backup source/job only after establishing a verified transfer or backup artifact from the Pi.
 
 ## Deployment
