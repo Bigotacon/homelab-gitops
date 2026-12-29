@@ -19,8 +19,7 @@ services:
       DOCKER_HOST: tcp://sablier-socket-proxy:2375
       TZ: ${TZ:?Set TZ}
     depends_on:
-      sablier-socket-proxy:
-        condition: service_healthy
+      - sablier-socket-proxy
     networks:
       - sablier-control
       - docker-api
@@ -55,12 +54,6 @@ services:
         target: /usr/local/etc/haproxy/haproxy.cfg
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:2375/_ping | grep -qx OK"]
-      interval: 5s
-      timeout: 3s
-      retries: 6
-      start_period: 5s
     labels:
       traefik.enable: "false"
 
