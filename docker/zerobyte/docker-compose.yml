@@ -1,7 +1,7 @@
 ---
 services:
   zerobyte:
-    image: ghcr.io/nicotsx/zerobyte:v0.46.0
+    image: ghcr.io/nicotsx/zerobyte:v0.47.1
     healthcheck:
       test: ["CMD", "wget", "-q", "-T", "5", "-O", "/dev/null", "http://127.0.0.1:4096/"]
       interval: 30s
@@ -24,8 +24,9 @@ services:
       - type: bind
         source: ${RCLONE_CONFIG_PATH:-/var/lib/picaro-house/rclone}
         target: /root/.config/rclone
+        read_only: true
         bind:
-          create_host_path: true
+          create_host_path: false
       - type: bind
         source: ${SYSTEM_BACKUP_PATH:-/var/backups/picaro-house/system}
         target: /system-backup
