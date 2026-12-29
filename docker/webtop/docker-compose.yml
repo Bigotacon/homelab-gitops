@@ -12,7 +12,6 @@ services:
     shm_size: 1g
     networks:
       - proxynet
-      - webtop-storage
     environment:
       PUID: ${PUID:?Set PUID}
       PGID: ${PGID:?Set PGID}
@@ -20,7 +19,9 @@ services:
       CUSTOM_USER: ${WEBTOP_USER:?Set WEBTOP_USER}
       PASSWORD: ${WEBTOP_PASSWORD:?Set WEBTOP_PASSWORD}
       DOCKER_MODS: linuxserver/mods:universal-package-install-7283ab23ddb0b39be8184c7a2b0a3e64588eaccb
-      INSTALL_PACKAGES: ${WEBTOP_NETWORK_PACKAGES:-gvfs-dav|gvfs-smb|openssh-client-default}
+      # Keep native OneDrive support even when the optional network list is overridden.
+      INSTALL_PACKAGES: "${WEBTOP_NETWORK_PACKAGES:-gvfs-dav|gvfs-smb|openssh-client-default}|\
+        gvfs-goa|gnome-control-center"
     volumes:
       - type: bind
         source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/webtop/config
@@ -59,6 +60,3 @@ services:
 networks:
   proxynet:
     external: true
-  webtop-storage:
-    external: true
-    name: ${WEBTOP_STORAGE_NETWORK:-webtop-storage}
