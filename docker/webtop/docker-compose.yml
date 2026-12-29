@@ -2,7 +2,7 @@
 services:
   webtop:
     image: >-
-      ghcr.io/linuxserver/webtop:9820f44f-ls328@sha256:c51911de33702a130351f0792b137e417c66906f347e5ecaba10ff8ff7298489
+      ghcr.io/linuxserver/webtop:f5434e18-ls336@sha256:911f82450d51c91453393b425e3b3d3ff24acbc2f2ca9b5a54901945d8c94ea6
     container_name: webtop
     restart: "no"
     cpus: 2.0
