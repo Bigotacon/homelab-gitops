@@ -1,0 +1,67 @@
+---
+services:
+  sablier:
+    image: sablierapp/sablier:1.22.2@sha256:407cb046b6b155bbc0f9b007ef36e5d77569e319478e8eb7561f607f29455f53
+    container_name: sablier
+    restart: unless-stopped
+    command:
+      - start
+      - --provider.name=docker
+      - --provider.docker.strategy=stop
+      - --provider.docker.honor-restart-policy=false
+      - --provider.reject-unlabeled-requests=true
+      - --provider.verify-enabled-on-expiration=true
+      - --provider.auto-stop-on-startup=true
+      - --provider.auto-stop-externally-started=true
+      - --sessions.default-duration=30m
+      - --sessions.expiration-interval=10s
+    environment:
+      DOCKER_HOST: tcp://sablier-socket-proxy:2375
+      TZ: ${TZ:?Set TZ}
+    depends_on:
+      - sablier-socket-proxy
+    networks:
+      - sablier-control
+      - docker-api
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "/bin/sablier", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    labels:
+      traefik.enable: "false"
+
+  sablier-socket-proxy:
+    image: haproxy:3.2.31-alpine@sha256:c0549a2257106a65840849d9b4f30a3deb38274834663498067439c233c17249
+    container_name: sablier-socket-proxy
+    restart: unless-stopped
+    # Root is needed to open the host socket; drop all Linux capabilities.
+    user: "0:0"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - docker-api
+    configs:
+      - source: docker-api-acl
+        target: /usr/local/etc/haproxy/haproxy.cfg
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    labels:
+      traefik.enable: "false"
+
+configs:
+  docker-api-acl:
+    file: ./config/haproxy.cfg
+
+networks:
+  sablier-control:
+    external: true
+  docker-api:
+    internal: true

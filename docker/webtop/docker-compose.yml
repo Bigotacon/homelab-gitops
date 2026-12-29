@@ -1,0 +1,53 @@
+---
+services:
+  webtop:
+    image: "ghcr.io/linuxserver/webtop:alpine-xfce-16a5146e-ls9@\
+      sha256:aa51e75562fa1258148615b86f8094ff437d5c645c216c8e46617cbc21433862"
+    container_name: webtop
+    restart: "no"
+    cpus: 2.0
+    mem_limit: 2g
+    shm_size: 1g
+    networks:
+      - proxynet
+    environment:
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+      TZ: ${TZ:?Set TZ}
+      CUSTOM_USER: ${WEBTOP_USER:?Set WEBTOP_USER}
+      PASSWORD: ${WEBTOP_PASSWORD:?Set WEBTOP_PASSWORD}
+    volumes:
+      - type: bind
+        source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/webtop/config
+        target: /config
+    labels:
+      - sablier.enable=true
+      - sablier.group=webtop
+      - sablier.ready-after=20s
+      - traefik.enable=true
+      - traefik.docker.allownonrunning=true
+      - traefik.http.services.webtop.loadbalancer.server.port=3000
+      - traefik.http.routers.webtop.rule=Host(`webtop.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.webtop.entrypoints=websecure
+      - traefik.http.routers.webtop.tls=true
+      - traefik.http.routers.webtop.tls.certresolver=duckdns
+      - traefik.http.routers.webtop.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+      - traefik.http.routers.webtop.middlewares=webtop-private,webtop-auth,webtop-wake
+      - traefik.http.middlewares.webtop-private.ipallowlist.sourcerange=${WEBTOP_ALLOWED_IPS:?Set WEBTOP_ALLOWED_IPS}
+      - traefik.http.middlewares.webtop-auth.basicauth.users=${WEBTOP_AUTH_USERS:?Set WEBTOP_AUTH_USERS}
+      - traefik.http.middlewares.webtop-auth.basicauth.removeheader=false
+      - traefik.http.middlewares.webtop-wake.plugin.sablier.group=webtop
+      - traefik.http.middlewares.webtop-wake.plugin.sablier.sablierUrl=http://sablier:10000
+      - traefik.http.middlewares.webtop-wake.plugin.sablier.sessionDuration=30m
+      - traefik.http.middlewares.webtop-wake.plugin.sablier.keepAliveInterval=30s
+      - traefik.http.middlewares.webtop-wake.plugin.sablier.failOpen=false
+      - traefik.http.middlewares.webtop-wake.plugin.sablier.dialTimeout=2s
+      - traefik.http.middlewares.webtop-wake.plugin.sablier.dynamic.displayName=Webtop
+      - traefik.http.middlewares.webtop-wake.plugin.sablier.dynamic.showDetails=false
+      - traefik.http.middlewares.webtop-wake.plugin.sablier.blocking.timeout=2m
+      - 'traefik.http.middlewares.webtop-wake.plugin.sablier.ignoreUserAgent=(?i)uptime[- ]?kuma|uptimerobot'
+      - com.centurylinklabs.watchtower.enable=false
+
+networks:
+  proxynet:
+    external: true

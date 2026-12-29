@@ -48,3 +48,11 @@ jobs:
             fi
           done
           exit "$status"
+
+      - name: Validate Sablier Docker API ACL syntax
+        run: |
+          image=$(cd docker/sablier && docker compose --env-file .env.example config --format json |
+            jq -er '.services["sablier-socket-proxy"].image')
+          docker run --rm --network none \
+            -v "$PWD/docker/sablier/config/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro" \
+            "$image" haproxy -c -f /usr/local/etc/haproxy/haproxy.cfg

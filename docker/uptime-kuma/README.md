@@ -30,3 +30,9 @@ Replace example.duckdns.org with TRAEFIK_BASE_DOMAIN.
 
 Configure monitors through the web interface.
 Back up application data before upgrades.
+
+## On-demand workloads
+
+Do not create URL monitors for Webtop or other Sablier-managed applications:
+probes can wake them or keep them running. Monitor always-on infrastructure
+instead. A stopped on-demand container is expected, not a service outage.

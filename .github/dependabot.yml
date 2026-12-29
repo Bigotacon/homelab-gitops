@@ -18,6 +18,7 @@ updates:
       - /docker/romm-sync-bridge
       - /docker/romm
       - /docker/rommarr
+      - /docker/sablier
       - /docker/seerr
       - /docker/sonarr
       - /docker/soularr
@@ -28,6 +29,7 @@ updates:
       - /docker/vpn/gluetun
       - /docker/vpn/qbittorrent
       - /docker/vpn/slskd
+      - /docker/webtop
       - /docker/zerobyte
     schedule:
       interval: weekly

@@ -46,3 +46,10 @@ providers:
   docker:
     exposedByDefault: false
     network: proxynet
+
+# Pinned plugin; required for opt-in on-demand applications.
+experimental:
+  plugins:
+    sablier:
+      moduleName: github.com/sablierapp/sablier-traefik-plugin
+      version: v1.6.0
