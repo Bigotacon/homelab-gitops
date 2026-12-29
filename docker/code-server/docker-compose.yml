@@ -38,11 +38,7 @@ services:
       - traefik.http.routers.code-server.tls=true
       - traefik.http.routers.code-server.tls.certresolver=duckdns
       - traefik.http.routers.code-server.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
-      - traefik.http.routers.code-server.middlewares=code-server-private,code-server-auth,code-server-wake
-      - "traefik.http.middlewares.code-server-private.ipallowlist.sourcerange=\
-        ${CODE_SERVER_ALLOWED_IPS:?Set CODE_SERVER_ALLOWED_IPS}"
-      - traefik.http.middlewares.code-server-auth.basicauth.users=${CODE_SERVER_AUTH_USERS:?Set CODE_SERVER_AUTH_USERS}
-      - traefik.http.middlewares.code-server-auth.basicauth.removeheader=true
+      - traefik.http.routers.code-server.middlewares=code-server-wake
       - traefik.http.middlewares.code-server-wake.plugin.sablier.group=code-server
       - traefik.http.middlewares.code-server-wake.plugin.sablier.sablierUrl=http://sablier:10000
       - traefik.http.middlewares.code-server-wake.plugin.sablier.sessionDuration=30m
