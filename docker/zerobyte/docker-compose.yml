@@ -18,6 +18,7 @@ services:
       TZ: ${TZ:?Set TZ}
       APP_SECRET: ${APP_SECRET:?Application secret required}
       BASE_URL: ${BASE_URL:?Base URL required}
+      SERVER_IDLE_TIMEOUT: "240"
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/zerobyte:/var/lib/zerobyte
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}:/docker:ro
@@ -51,7 +52,7 @@ services:
       - traefik.http.routers.zerobyte.entrypoints=websecure
       - traefik.http.routers.zerobyte.tls=true
       - traefik.http.routers.zerobyte.tls.certresolver=duckdns
-      - traefik.http.routers.zerobyte.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+      - "traefik.http.routers.zerobyte.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}"
 
 networks:
   proxynet:

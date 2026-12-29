@@ -13,6 +13,10 @@ Zerobyte v0.47.1 provides encrypted, versioned backups to an off-host repository
 
 The `/sync` mount is deliberately read-only. Syncthing remains responsible for synchronizing saves between devices; Zerobyte provides independent historical recovery. The storage setup script already creates the RetroArch and Dolphin save directories.
 
+## Repository initialization timeout
+
+The Compose service sets `SERVER_IDLE_TIMEOUT=240` seconds. Zerobyte uses this setting for API operations including Restic repository initialization; the upstream default is 60 seconds and the documented maximum is 255 seconds. The longer value accommodates first-time initialization against cloud-backed Rclone remotes. It does not guarantee that a remote operation will succeed: verify the repository contains its Restic `config` file and perform a test backup and restore before relying on it.
+
 ## OneDrive repository setup
 
 1. Configure and authorize an Rclone OneDrive remote on the G3 using the host path configured by `RCLONE_CONFIG_PATH` (default: `/var/lib/picaro-house/rclone`). Keep the Rclone configuration and tokens private; never commit them. The directory must exist before the Compose project starts; it is mounted read-only inside Zerobyte.
