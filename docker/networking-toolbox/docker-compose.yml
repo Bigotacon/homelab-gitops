@@ -13,7 +13,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.http.services.networking-toolbox.loadbalancer.server.port=3000
-      - traefik.http.routers.networking-toolbox.rule=Host(`networking-toolbox.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.networking-toolbox.rule=Host(`networking-toolbox.${TRAEFIK_BASE_DOMAIN:?Set domain}`)
       - traefik.http.routers.networking-toolbox.entrypoints=websecure
       - traefik.http.routers.networking-toolbox.tls=true
       - traefik.http.routers.networking-toolbox.tls.certresolver=duckdns
