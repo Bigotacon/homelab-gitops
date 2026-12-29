@@ -2,8 +2,8 @@
 
 One shared LinuxServer Alpine XFCE desktop, 2 CPU cores and 2 GiB RAM, with persistent
 `/config`. When stopped, Webtop uses no running-container CPU/RAM. Sablier and
-its Docker API proxy remain running. No host ports, GPU, media mounts, Docker
-socket or privileged mode. The desktop terminal has elevated rights inside
+its Docker API proxy remain running. The shared media directory is mounted
+read/write at `/media`. No host ports, GPU, Docker socket or privileged mode. The desktop terminal has elevated rights inside
 the container; keep access private to trusted users on LAN/Tailscale.
 The upstream default changed to Ubuntu; use the explicit Alpine XFCE release
 to retain the agreed lightweight desktop and avoid an unrequested OS change.
@@ -20,6 +20,11 @@ Do not delete it while expecting the URL to wake it. A sync/recreate can
 interrupt work; plan updates accordingly.
 
 Set shared paths, UID/GID, TZ and domain in Arcane and private project settings:
+
+- MEDIA_PATH: existing host media directory (`/mnt/media` on production,
+  or the development media path on Docker Desktop). Verify the production
+  SSD is mounted with `findmnt --mountpoint /mnt/media` before deployment.
+  The bind mount does not create a missing directory.
 
 - WEBTOP_USER: one trusted desktop username.
 - WEBTOP_PASSWORD: unique strong password stored privately.
@@ -38,6 +43,16 @@ deployment; do not open router ports or expose Webtop to the public Internet.
 Use https://webtop.picaro-house.duckdns.org in production or
 https://webtop.dev-picaro-house.duckdns.org in development. Portable URL:
 `https://webtop.${TRAEFIK_BASE_DOMAIN}/`.
+
+## Media files
+
+In the XFCE file manager (Thunar), press Ctrl+L and enter `/media`.
+Bookmark it with Ctrl+D. Copies, renames, moves and deletes act directly on
+shared media used by the other applications. Pay particular attention to
+active downloads and Syncthing folders. Media access uses host filesystem
+permissions; do not change ownership recursively to work around errors.
+Keep the desktop restricted to trusted users and do not expose host root,
+Docker data or the Docker socket. Back up important media separately.
 
 ## Session semantics and verification gate
 
@@ -67,18 +82,21 @@ Before enabling production, test on disposable local Docker Engine:
    after wake, and untrusted networks cannot reach the wake URL.
 3. Confirm the waiting page, then authenticate to the desktop without manual
    start; repeat after complete shutdown. Test WebSocket upgrade and rendering.
-4. Connect two devices; save a marker under /config and confirm the same
+4. Verify `/media` displays the expected existing files and create, read and
+   remove a disposable marker in a designated writable test directory. Confirm
+   the marker is visible on the host; never modify existing media for this test.
+5. Connect two devices; save a marker under /config and confirm the same
    running desktop on both. Close one and leave the other connected for over
    30 minutes: container must stay running; close the last and wait 30 minutes
    plus polling. Confirm stopped, then reconnect and verify the saved file.
-5. From the private Docker API network, verify allowed list/inspect and
+6. From the private Docker API network, verify allowed list/inspect and
    lifecycle operations on a disposable opted-in container; verify forbidden
    create/exec/update/delete requests return 403 without touching production.
    Check unlabeled requests are rejected by Sablier.
-6. Verify Arcane sync does not keep resurrecting a stopped container. Disable
+7. Verify Arcane sync does not keep resurrecting a stopped container. Disable
    any auto-heal, restart-on-stop or image-update automation for Webtop.
    Verify Sablier restart behavior and document a maintenance window.
-7. Verify backup and restore of the persistent directory while Webtop is stopped.
+8. Verify backup and restore of the persistent directory while Webtop is stopped.
 
 No Uptime Kuma HTTP health check, Homarr availability polling, or synthetic
 monitor should target the Webtop URL. A monitor can renew the lease or wake
@@ -93,8 +111,8 @@ Zerobyte already mounts the Docker data root read-only at /docker. Include
 the Webtop config directory (normally /docker/webtop/config as seen by
 Zerobyte) in the existing OneDrive backup job; verify backup while stopped,
 restore matching ownership and verify recovery. Do not back up real secret
-values in unencrypted repositories. Only paths under /config are guaranteed
-persistent across container recreation.
+values in unencrypted repositories. Files under `/config` and the host-backed `/media` persist across container
+recreation. Files in the container's writable layer may be lost.
 
 Rollback: stop Webtop, remove its opt-in integration through an approved Git
 revert and sync in dependency-reverse order. Preserve config and backup data.
