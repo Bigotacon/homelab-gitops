@@ -19,6 +19,7 @@ updates:
       - /docker/paperless-ngx
       - /docker/prowlarr
       - /docker/radarr
+      - /docker/rclone-onedrive
       - /docker/romm-sync-bridge
       - /docker/romm
       - /docker/rommarr

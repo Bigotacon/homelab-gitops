@@ -12,12 +12,15 @@ services:
     shm_size: 1g
     networks:
       - proxynet
+      - webtop-storage
     environment:
       PUID: ${PUID:?Set PUID}
       PGID: ${PGID:?Set PGID}
       TZ: ${TZ:?Set TZ}
       CUSTOM_USER: ${WEBTOP_USER:?Set WEBTOP_USER}
       PASSWORD: ${WEBTOP_PASSWORD:?Set WEBTOP_PASSWORD}
+      DOCKER_MODS: linuxserver/mods:universal-package-install-7283ab23ddb0b39be8184c7a2b0a3e64588eaccb
+      INSTALL_PACKAGES: ${WEBTOP_NETWORK_PACKAGES:-gvfs-dav|gvfs-smb|openssh-client-default}
     volumes:
       - type: bind
         source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/webtop/config
@@ -32,6 +35,7 @@ services:
       - sablier.group=webtop
       - sablier.ready-after=20s
       - traefik.enable=true
+      - traefik.docker.network=proxynet
       - traefik.docker.allownonrunning=true
       - traefik.http.services.webtop.loadbalancer.server.port=3000
       - traefik.http.routers.webtop.rule=Host(`webtop.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
@@ -55,3 +59,6 @@ services:
 networks:
   proxynet:
     external: true
+  webtop-storage:
+    external: true
+    name: ${WEBTOP_STORAGE_NETWORK:-webtop-storage}
