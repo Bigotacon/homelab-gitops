@@ -23,12 +23,6 @@ services:
       - traefik.http.routers.it-tools.entrypoints=websecure
       - traefik.http.routers.it-tools.tls=true
       - traefik.http.routers.it-tools.tls.certresolver=duckdns
-      - traefik.http.routers.it-tools.middlewares=it-tools-private,it-tools-auth
-      - "traefik.http.middlewares.it-tools-private.ipallowlist.sourcerange=\
-        ${IT_TOOLS_ALLOWED_IPS:?Set IT_TOOLS_ALLOWED_IPS}"
-      - "traefik.http.middlewares.it-tools-auth.basicauth.users=\
-        ${IT_TOOLS_AUTH_USERS:?Set IT_TOOLS_AUTH_USERS}"
-      - traefik.http.middlewares.it-tools-auth.basicauth.removeheader=true
 
 networks:
   proxynet:

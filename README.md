@@ -157,7 +157,7 @@ After production bootstrap, skip network creation and cloning if already complet
 
 ## IT-Tools
 
-[IT-Tools](docker/it-tools/) provides browser-based developer utilities behind authenticated Traefik access.
+[IT-Tools](docker/it-tools/) provides browser-based developer utilities through Traefik HTTPS on trusted networks.
 
 ## Getting Started
 
@@ -217,7 +217,7 @@ docker compose --env-file ../../.env --env-file .env up -d
 
 ## Networking Toolbox
 
-[Networking Toolbox](docker/networking-toolbox/) provides DNS, TLS and subnet diagnostics behind authenticated Traefik access.
+[Networking Toolbox](docker/networking-toolbox/) provides DNS, TLS and subnet diagnostics through Traefik HTTPS on trusted networks.
 
 ## Configuration
 
