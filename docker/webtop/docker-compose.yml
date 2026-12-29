@@ -32,7 +32,7 @@ services:
       - traefik.http.routers.webtop.entrypoints=websecure
       - traefik.http.routers.webtop.tls=true
       - traefik.http.routers.webtop.tls.certresolver=duckdns
-      - traefik.http.routers.webtop.tls.domains[0].main=*. ${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+      - traefik.http.routers.webtop.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
       - traefik.http.routers.webtop.middlewares=webtop-wake
       - traefik.http.middlewares.webtop-wake.plugin.sablier.group=webtop
       - traefik.http.middlewares.webtop-wake.plugin.sablier.sablierUrl=http://sablier:10000
