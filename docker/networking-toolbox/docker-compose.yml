@@ -1,0 +1,29 @@
+---
+services:
+  networking-toolbox:
+    image: lissy93/networking-toolbox:1.6.0@sha256:4e97330fb310e1a5fbe185b1bf859270902ddef7934b88cecc6b3def98d21eaa
+    container_name: networking-toolbox
+    restart: unless-stopped
+    networks:
+      - proxynet
+    environment:
+      TZ: ${TZ:?Set TZ}
+    security_opt:
+      - no-new-privileges:true
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.networking-toolbox.loadbalancer.server.port=3000
+      - traefik.http.routers.networking-toolbox.rule=Host(`networking-toolbox.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.networking-toolbox.entrypoints=websecure
+      - traefik.http.routers.networking-toolbox.tls=true
+      - traefik.http.routers.networking-toolbox.tls.certresolver=duckdns
+      - traefik.http.routers.networking-toolbox.middlewares=networking-toolbox-private,networking-toolbox-auth
+      - "traefik.http.middlewares.networking-toolbox-private.ipallowlist.sourcerange=\
+        ${NETWORKING_TOOLBOX_ALLOWED_IPS:?Set NETWORKING_TOOLBOX_ALLOWED_IPS}"
+      - "traefik.http.middlewares.networking-toolbox-auth.basicauth.users=\
+        ${NETWORKING_TOOLBOX_AUTH_USERS:?Set NETWORKING_TOOLBOX_AUTH_USERS}"
+      - traefik.http.middlewares.networking-toolbox-auth.basicauth.removeheader=true
+
+networks:
+  proxynet:
+    external: true
