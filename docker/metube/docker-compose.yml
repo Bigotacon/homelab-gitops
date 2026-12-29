@@ -27,7 +27,7 @@ services:
       AUDIO_DOWNLOAD_DIR: /downloads
       TEMP_DIR: /downloads
       STATE_DIR: /state
-      MAX_CONCURRENT_DOWNLOADS: ${METUBE_MAX_CONCURRENT_DOWNLOADS:-1}
+      MAX_CONCURRENT_DOWNLOADS: "1"
       ALLOW_PRIVATE_ADDRESSES: "false"
       ALLOW_YTDL_OPTIONS_OVERRIDES: "false"
       DOWNLOAD_DIRS_INDEXABLE: "false"
@@ -51,9 +51,6 @@ services:
       - traefik.http.routers.metube.tls=true
       - traefik.http.routers.metube.tls.certresolver=duckdns
       - traefik.http.routers.metube.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
-      - traefik.http.routers.metube.middlewares=metube-auth
-      - traefik.http.middlewares.metube-auth.basicauth.users=${METUBE_BASIC_AUTH_USERS:?Set METUBE_BASIC_AUTH_USERS}
-      - traefik.http.middlewares.metube-auth.basicauth.removeheader=true
 
 networks:
   proxynet:

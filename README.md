@@ -217,7 +217,7 @@ docker compose --env-file ../../.env --env-file .env up -d
 
 ## MeTube
 
-[MeTube](docker/metube/) provides authenticated, always-on downloads of authorized media through Traefik HTTPS. It keeps its state on application storage and downloaded files on the media drive.
+[MeTube](docker/metube/) provides always-on downloads of authorized media through Traefik HTTPS. It keeps its state on application storage and downloaded files on the media drive.
 
 ## Networking Toolbox
 
