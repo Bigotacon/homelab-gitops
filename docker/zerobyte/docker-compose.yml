@@ -37,6 +37,12 @@ services:
         target: /backups
         bind:
           create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/sync
+        target: /sync
+        read_only: true
+        bind:
+          create_host_path: false
     labels:
       - traefik.enable=true
       - traefik.http.services.zerobyte.loadbalancer.server.port=4096
