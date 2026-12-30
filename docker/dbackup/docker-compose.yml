@@ -61,8 +61,6 @@ services:
       - traefik.http.routers.dbackup.entrypoints=websecure
       - traefik.http.routers.dbackup.tls=true
       - traefik.http.routers.dbackup.tls.certresolver=duckdns
-      - traefik.http.routers.dbackup.middlewares=dbackup-allowlist@docker
-      - traefik.http.middlewares.dbackup-allowlist.ipallowlist.sourcerange=${DBACKUP_ALLOWED_CIDRS:?Set allowed CIDRs}
       - traefik.http.services.dbackup.loadbalancer.server.port=3000
 
 networks:
