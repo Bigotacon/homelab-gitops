@@ -53,7 +53,7 @@ services:
     image: postgres:15.20-alpine
     container_name: ggrequestz-db
     restart: unless-stopped
-    networks: [backend]
+    networks: [backend, backupnet]
     environment:
       TZ: ${TZ:?Set TZ}
       POSTGRES_USER: ggrequestz
@@ -85,3 +85,5 @@ networks:
     external: true
   backend:
     internal: true
+  backupnet:
+    external: true

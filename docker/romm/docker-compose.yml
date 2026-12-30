@@ -65,6 +65,7 @@ services:
 
     networks:
       - romm-internal
+      - backupnet
 
     environment:
       TZ: ${TZ:?Set TZ}
@@ -89,3 +90,5 @@ networks:
     external: true
   romm-internal:
     internal: true
+  backupnet:
+    external: true

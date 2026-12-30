@@ -44,6 +44,7 @@ MEDIA_DIRECTORIES=(
     tvshows
     tv
     backups
+    backups/databases
     downloads/aurral
     downloads/metube
     downloads/movies
@@ -437,7 +438,11 @@ for directory in "${MEDIA_DIRECTORIES[@]}"; do
     path="$MEDIA_PATH/$directory"
     if [[ ! -d "$path" ]]; then
         if [[ "$FILESYSTEM" == ext4 ]]; then
-            install -d -o "$USER_ID" -g "$GROUP_ID" -m 0755 "$path"
+            mode=0755
+            if [[ "$directory" == backups/databases ]]; then
+                mode=0700
+            fi
+            install -d -o "$USER_ID" -g "$GROUP_ID" -m "$mode" "$path"
         else
             mkdir -- "$path"
         fi
