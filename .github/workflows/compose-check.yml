@@ -27,6 +27,12 @@ jobs:
           bash -n scripts/setup-storage.sh
           shellcheck scripts/bootstrap.sh scripts/setup-storage.sh
 
+      - name: Test Zerobyte database preparation
+        run: |
+          bash -n docker/zerobyte/scripts/install-database-hook.sh
+          shellcheck docker/zerobyte/scripts/install-database-hook.sh
+          python3 -m unittest discover -s docker/zerobyte/tests -v
+
       - name: Validate compose files
         run: |
           set -o pipefail
