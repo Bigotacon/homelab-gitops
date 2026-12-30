@@ -12,8 +12,6 @@ services:
     restart: unless-stopped
     networks:
       - proxynet
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:4096:4096"
     environment:
@@ -21,8 +19,6 @@ services:
       APP_SECRET: ${APP_SECRET:?Application secret required}
       BASE_URL: ${BASE_URL:?Base URL required}
       SERVER_IDLE_TIMEOUT: "240"
-      WEBHOOK_ALLOWED_ORIGINS: "http://host.docker.internal:8765"
-      WEBHOOK_TIMEOUT: "960"
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/zerobyte:/var/lib/zerobyte
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}:/docker:ro
