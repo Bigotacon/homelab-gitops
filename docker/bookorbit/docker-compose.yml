@@ -67,6 +67,7 @@ services:
     restart: unless-stopped
     networks:
       - database
+      - backupnet
     environment:
       POSTGRES_USER: bookorbit
       POSTGRES_DB: bookorbit
@@ -86,3 +87,5 @@ networks:
     external: true
   database:
     internal: true
+  backupnet:
+    external: true

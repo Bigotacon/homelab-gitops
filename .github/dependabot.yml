@@ -9,7 +9,9 @@ updates:
       - /docker/beszel
       - /docker/bookorbit
       - /docker/code-server
+      - /docker/dbackup
       - /docker/flaresolverr
+      - /docker/ggrequestz
       - /docker/homarr
       - /docker/it-tools
       - /docker/jellyfin

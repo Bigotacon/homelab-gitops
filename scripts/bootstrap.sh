@@ -251,7 +251,7 @@ done
 
 # Image-managed data (including databases): leave initialization to the image.
 for path in adguard-home adguard-home/conf adguard-home/work beszel beszel/data beszel/socket \
-    beszel/agent_data bookorbit/postgres gluetun romm romm/config romm/resources romm/assets \
+    beszel/agent_data bookorbit/postgres dbackup gluetun romm romm/config romm/resources romm/assets \
     romm/database romm-sync-bridge traefik traefik/certs traefik/logs zerobyte; do
     new_dir "$DOCKER_BASE_PATH/$path" root root
 done
@@ -394,6 +394,11 @@ if ! docker network inspect proxynet >/dev/null 2>&1; then
     docker network create proxynet
 fi
 [[ "$(docker network inspect --format '{{.Driver}}' proxynet)" == bridge ]]
+# Only database servers and DBackup join this private network.
+if ! docker network inspect backupnet >/dev/null 2>&1; then
+    docker network create --internal backupnet
+fi
+[[ "$(docker network inspect --format '{{.Driver}} {{.Internal}}' backupnet)" == 'bridge true' ]]
 if ! command -v tailscale >/dev/null; then
     curl -fsSL --retry 3 "https://pkgs.tailscale.com/stable/ubuntu/${VERSION_CODENAME}.noarmor.gpg" -o /usr/share/keyrings/tailscale-archive-keyring.gpg
     curl -fsSL --retry 3 "https://pkgs.tailscale.com/stable/ubuntu/${VERSION_CODENAME}.tailscale-keyring.list" -o /etc/apt/sources.list.d/tailscale.list

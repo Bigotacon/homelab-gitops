@@ -1,0 +1,70 @@
+---
+services:
+  dbackup:
+    image: skyfay/dbackup:v5.1.0
+    container_name: dbackup
+    restart: unless-stopped
+    stop_grace_period: 10m
+    networks:
+      - proxynet
+      - backupnet
+    environment:
+      TZ: ${TZ:?Set TZ}
+      PUID: ${PUID:?Set PUID}
+      PGID: ${PGID:?Set PGID}
+      ENCRYPTION_KEY: ${DBACKUP_ENCRYPTION_KEY:?Set encryption key}
+      BETTER_AUTH_SECRET: ${DBACKUP_AUTH_SECRET:?Set auth secret}
+      BETTER_AUTH_URL: https://dbackup.${TRAEFIK_BASE_DOMAIN:?Set domain}
+      DISABLE_HTTPS: "true"
+      TRUSTED_PROXIES: ${DBACKUP_TRUSTED_PROXIES:?Set Traefik proxy address or CIDR}
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/dbackup:/data
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/backups/databases
+        target: /backups
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/jellyfin/library/data/data
+        target: /sources/jellyfin/library/data/data
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/aurral/config
+        target: /sources/aurral/config
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/seerr/config/db
+        target: /sources/seerr/config/db
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/zerobyte/data
+        target: /sources/zerobyte/data
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/romm-sync-bridge
+        target: /sources/romm-sync-bridge
+        read_only: true
+        bind:
+          create_host_path: false
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxynet
+      - traefik.http.routers.dbackup.rule=Host(`dbackup.${TRAEFIK_BASE_DOMAIN:?Set domain}`)
+      - traefik.http.routers.dbackup.entrypoints=websecure
+      - traefik.http.routers.dbackup.tls=true
+      - traefik.http.routers.dbackup.tls.certresolver=duckdns
+      - traefik.http.services.dbackup.loadbalancer.server.port=3000
+
+networks:
+  proxynet:
+    external: true
+  backupnet:
+    external: true
