@@ -42,6 +42,7 @@ MEDIA_DIRECTORIES=(
     music
     roms
     tvshows
+    tdarr-pilot
     tv
     backups
     backups/databases

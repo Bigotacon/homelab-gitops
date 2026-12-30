@@ -36,6 +36,11 @@ services:
         target: /data/tvshows
         bind:
           create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/tdarr-pilot
+        target: /data/pilot
+        bind:
+          create_host_path: false
 
     labels:
       - traefik.enable=true
