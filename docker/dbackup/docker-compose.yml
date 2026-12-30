@@ -12,6 +12,7 @@ services:
       TZ: ${TZ:?Set TZ}
       PUID: ${PUID:?Set PUID}
       PGID: ${PGID:?Set PGID}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set native DBackup encryption key}
       BETTER_AUTH_URL: https://dbackup.${TRAEFIK_BASE_DOMAIN:?Set domain}
       DISABLE_HTTPS: "true"
     volumes:
