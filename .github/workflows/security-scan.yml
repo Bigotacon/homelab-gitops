@@ -25,6 +25,9 @@ jobs:
 
   images:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Collect Compose images
@@ -41,6 +44,11 @@ jobs:
           scan-ref: docker
           scanners: misconfig
           exit-code: '0'
+      - name: Authenticate GHCR reads for Trivy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GITHUB_TOKEN" | trivy registry login --username "$GITHUB_ACTOR" --password-stdin ghcr.io
       - name: Scan Compose images
         run: |
           set -eo pipefail
