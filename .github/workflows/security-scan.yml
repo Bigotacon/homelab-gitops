@@ -25,6 +25,9 @@ jobs:
 
   images:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Collect Compose images
@@ -41,9 +44,30 @@ jobs:
           scan-ref: docker
           scanners: misconfig
           exit-code: '0'
+      - name: Authenticate GHCR reads for Trivy
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GITHUB_TOKEN" | trivy registry login --username "$GITHUB_ACTOR" --password-stdin ghcr.io
       - name: Scan Compose images
         run: |
           set -eo pipefail
           while IFS= read -r image; do
-            trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 0 "$image"
+            if trivy image --scanners vuln --severity HIGH,CRITICAL --exit-code 0 "$image"; then
+              continue
+            fi
+            # Fall back to Docker's native pull when Trivy's registry reads fail.
+            for attempt in 1 2; do
+              echo "::warning::Retrying image scan via Docker: $image (attempt $attempt/2)"
+              if docker pull "$image" &&
+                trivy image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 0 "$image"; then
+                docker image rm "$image"
+                break
+              fi
+              if [ "$attempt" -eq 2 ]; then
+                echo "::error::Image scan failed after remote scan and Docker pull retries: $image"
+                exit 1
+              fi
+              sleep 30
+            done
           done < "$RUNNER_TEMP/compose-images.txt"

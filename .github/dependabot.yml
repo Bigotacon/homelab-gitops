@@ -13,6 +13,7 @@ updates:
       - /docker/flaresolverr
       - /docker/ggrequestz
       - /docker/homarr
+      - /docker/immich
       - /docker/it-tools
       - /docker/jellyfin
       - /docker/lidarr
@@ -41,6 +42,8 @@ updates:
       interval: weekly
     open-pull-requests-limit: 10
     ignore:
+      - dependency-name: ghcr.io/immich-app/postgres
+        update-types: ["version-update:semver-major"]
       - dependency-name: mariadb
         update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions

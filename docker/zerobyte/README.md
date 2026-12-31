@@ -9,6 +9,7 @@ Zerobyte v0.47.1 provides encrypted, versioned backups to an off-host repository
 | `/sync` | `${MEDIA_PATH}/sync` | Syncthing-managed emulator saves and states; read-only |
 | `/docker` | `${DOCKER_BASE_PATH}` | Application configuration and service data; read-only |
 | `/system-backup` | `${SYSTEM_BACKUP_PATH}` | Host/system backup artifacts; read-only |
+| `/photos` | `${MEDIA_PATH}/photos` | Immich photos and videos; read-only |
 | `/backups` | `${MEDIA_PATH}/backups` | Database exports and other prepared backup files |
 
 The `/sync` mount is deliberately read-only. Syncthing remains responsible for synchronizing saves between devices; Zerobyte provides independent historical recovery. The storage setup script already creates the RetroArch and Dolphin save directories.
@@ -50,6 +51,10 @@ These are proposed schedules, not preconfigured jobs. Configure retention in the
 - Keep the OneDrive/Rclone credentials, Zerobyte application secret and repository encryption password out of Git and out of the backup destination they protect.
 - Webtop native OneDrive access is separate from Zerobyte's Rclone backup remote. Treat Webtop's persistent config as sensitive: include hidden account and keyring directories only in an encrypted, access-controlled repository, retain independent recovery passwords, and verify backup and restore while Webtop is stopped. This is a UI-side job, not a Compose change.
 - The Pi's configuration is not included by these G3 mounts. Add a separate Pi backup source/job only after establishing a verified transfer or backup artifact from the Pi.
+
+## Immich photo backup
+
+Before merging the Immich onboarding PR, create `MEDIA_PATH/photos` on the verified mounted SSD. The read-only mount fails closed if the directory is missing; existing Zerobyte jobs must remain intact. Configure a OneDrive photo job and verify the existing database-export job covers DBackup's Immich dump. Follow the [Immich backup and recovery instructions](../immich/README.md#backup-and-recovery) for ordering, retention and restore testing. Do not include the live PostgreSQL data directory or caches.
 
 ## Deployment
 
