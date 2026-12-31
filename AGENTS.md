@@ -77,6 +77,12 @@ This is a configuration repository — prefer static validation over a mandatory
 
 Validate `docker/vpn` as a unit, not its included components independently. Report checks actually run, failures and unavailable checks. Trivy vulnerability findings are currently advisory. Static validation and container health do not prove functional integration.
 
+### Pre-PR validation
+
+- For every changed Compose project, compare all required interpolation variables (including newly referenced existing shared variables) against its standalone `.env.example`. Use safe nonempty placeholders; never copy production credentials. Do this even for volume-only or label-only changes.
+- Before pushing, run both `docker compose --env-file .env.example -f docker-compose.yml config --quiet` and `docker compose --env-file .env.example -f docker-compose.yml config --images` from each affected project directory in a clean environment, without relying on exported production values or the root .env. Check the existing workflow definitions for additional requirements.
+- If Docker Compose is unavailable, perform the variable audit, explicitly report the local validation limitation, and verify the GitHub Actions results for the final PR head before reporting the PR ready for merge. Inspect failing job logs, fix the underlying error and recheck the updated head. Do not weaken or skip scans to make them pass.
+
 ## Key Patterns and Conventions
 
 ### Standard Docker Service Pattern
