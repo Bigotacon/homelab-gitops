@@ -22,6 +22,11 @@ services:
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/lidarr/library:/config
       - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/backups/applications/lidarr
+        target: /backups
+        bind:
+          create_host_path: false
+      - type: bind
         source: ${MEDIA_PATH:?Set MEDIA_PATH}/music
         target: /data/music
         bind:
