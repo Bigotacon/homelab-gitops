@@ -6,6 +6,9 @@ services:
     restart: unless-stopped
     networks:
       - proxynet
+    ports:
+      # Private node access via SSH tunnel (or restricted Tailscale Serve).
+      - "127.0.0.1:8266:8266"
     environment:
       - PUID=${PUID:?Set PUID}
       - PGID=${PGID:?Set PGID}
