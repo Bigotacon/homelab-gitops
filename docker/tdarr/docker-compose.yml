@@ -28,7 +28,11 @@ services:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/tdarr/server:/app/server
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/tdarr/configs:/app/configs
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/tdarr/logs:/app/logs
-      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/tdarr/cache:/temp
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/tdarr-cache
+        target: /temp
+        bind:
+          create_host_path: false
       - type: bind
         source: ${MEDIA_PATH:?Set MEDIA_PATH}/movies
         target: /data/movies
@@ -37,11 +41,6 @@ services:
       - type: bind
         source: ${MEDIA_PATH:?Set MEDIA_PATH}/tvshows
         target: /data/tvshows
-        bind:
-          create_host_path: false
-      - type: bind
-        source: ${MEDIA_PATH:?Set MEDIA_PATH}/tdarr-pilot
-        target: /data/pilot
         bind:
           create_host_path: false
 

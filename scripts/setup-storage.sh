@@ -43,7 +43,7 @@ MEDIA_DIRECTORIES=(
     photos
     roms
     tvshows
-    tdarr-pilot
+    tdarr-cache
     tv
     backups
     backups/databases

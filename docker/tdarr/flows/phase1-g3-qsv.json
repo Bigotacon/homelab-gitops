@@ -1,7 +1,7 @@
 {
   "_id": "g3phase01",
   "name": "G3 Phase 1 — SDR HEVC QSV",
-  "description": "Conservative local Quick Sync pilot. Only review-approved candidates replace their original. Disable auto accept and use test copies first.",
+  "description": "Conservative local Quick Sync test. Keep auto accept off (Require Review is bypassed if enabled); select one replaceable title. No measured VMAF gate.",
   "tags": "",
   "flowPlugins": [
     {"name":"Input File","sourceRepo":"Community","pluginName":"inputFile","version":"1.0.0","id":"p1-input","position":{"x":400,"y":0},"fpEnabled":true,"inputsDB":{"fileAccessChecks":"true","pauseNodeIfAccessChecksFail":"true"}},
@@ -28,7 +28,7 @@
     {"name":"Candidate must be 10-bit","sourceRepo":"Community","pluginName":"checkStreamProperty","version":"1.0.0","id":"p1-main10out","position":{"x":400,"y":2436},"fpEnabled":true,"inputsDB":{"streamType":"video","propertyToCheck":"profile","valuesToMatch":"Main 10","condition":"equals"}},
     {"name":"Same total stream count","sourceRepo":"Community","pluginName":"checkFlowVariable","version":"1.0.0","id":"p1-streams","position":{"x":400,"y":2552},"fpEnabled":true,"inputsDB":{"variable":"args.inputFileObj.ffProbeData.format.nb_streams","condition":"==","value":"{{{args.originalLibraryFile.ffProbeData.format.nb_streams}}}"}},
     {"name":"Duration 99.5–100.5%","sourceRepo":"Community","pluginName":"compareFileDurationRatio","version":"1.0.0","id":"p1-duration","position":{"x":400,"y":2668},"fpEnabled":true,"inputsDB":{"greaterThan":"99.5","lessThan":"100.5"}},
-    {"name":"Candidate 40–85% of original size","sourceRepo":"Community","pluginName":"compareFileSizeRatio","version":"2.0.0","id":"p1-savings","position":{"x":400,"y":2784},"fpEnabled":true,"inputsDB":{"greaterThan":"40","lessThan":"85"}},
+    {"name":"Candidate 0–85% of original size","sourceRepo":"Community","pluginName":"compareFileSizeRatio","version":"2.0.0","id":"p1-savings","position":{"x":400,"y":2784},"fpEnabled":true,"inputsDB":{"greaterThan":"0","lessThan":"85"}},
     {"name":"Thorough candidate health check","sourceRepo":"Community","pluginName":"runHealthCheck","version":"1.0.0","id":"p1-health","position":{"x":400,"y":2900},"fpEnabled":true,"inputsDB":{"type":"thorough","gpuAcceleration":"qsv"}},
     {"name":"Manual quality and stream review","sourceRepo":"Community","pluginName":"requireReview","version":"1.0.0","id":"p1-review","position":{"x":400,"y":3016},"fpEnabled":true},
     {"name":"Replace only reviewed file","sourceRepo":"Community","pluginName":"replaceOriginalFile","version":"1.0.0","id":"p1-replace","position":{"x":400,"y":3132},"fpEnabled":true},
