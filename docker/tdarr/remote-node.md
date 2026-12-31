@@ -1,8 +1,8 @@
-# Phase 2: Windows gaming PC and adaptive quality pilot
+# Phase 2: Windows gaming PC and single-title adaptive quality test
 
-The G3 remains the Tdarr server and Jellyfin host. The Windows node performs NVENC encoding and VMAF scoring when it is online. Radarr and Sonarr continue importing to their existing library paths. Tdarr processes **after import**, uses the shared cache for candidates, and replaces only an approved pilot copy in place. Do not add a second Jellyfin library root or move titles between Arr root folders. Native Arr refresh does not change a title's assigned path.
+The G3 remains the Tdarr server and Jellyfin host. The Windows node performs NVENC encoding and VMAF scoring when it is online. Radarr and Sonarr continue importing to their existing library paths. Tdarr processes **after import**, uses the shared cache for candidates, and replaces only an explicitly selected replaceable movie in its existing location during the test. Do not add a second Jellyfin library root or move titles between Arr root folders. Native Arr refresh does not change a title's assigned path.
 
-This PR prepares the connection and documents the pilot; Arcane does not configure Samba, Windows, Tdarr UI or Arr automatically. No production library processing or unattended replacement is authorized by this change.
+Arcane does not configure Samba, Windows, Tdarr UI or Arr automatically. This is an operator-run test of exactly one replaceable movie in its production directory. Do not enable unattended whole-library processing or auto accept for any other file. See the README cache migration before syncing.
 
 ## 1. Private connection
 
@@ -18,59 +18,11 @@ From a second terminal, verify `Test-NetConnection 127.0.0.1 -Port 8266` and `In
 
 ## 2. Host-native SMB (manual, after approval)
 
-Adopt an existing healthy Samba installation if present. Otherwise install Ubuntu's native `samba` package, not a new Compose service. Inspect current shares, listeners and firewall first. Reserve the Windows PC's LAN address; restrict TCP 445 inbound to that address on the G3 LAN interface, including before enabling a new Samba listener. Do not open SMB on the router, WAN, guest network or tailnet. Preserve any existing approved shares and firewall policy rather than replacing global config blindly.
+Reuse the existing host-native `Media` SMB share whose root is the configured MEDIA_PATH; it now contains movies, tvshows and tdarr-cache. Do not create a new service, additional share, or export the OS drive. Do not open SMB on the router, WAN or tailnet. Inspect the existing share, listeners and firewall; reserve the PC LAN address. Preserve approved existing clients. No Samba configuration changes are deployed by Git.
 
-Create a dedicated non-login Linux/Samba identity (for example `tdarr-smb`) and set its Samba password interactively with `sudo smbpasswd -a tdarr-smb`. Do not reuse the SSH or admin password. Grant only the filesystem permissions necessary for these shares via existing group permissions or targeted POSIX ACLs; the configured Tdarr PUID/PGID must also be able to read/write the pilot/cache output. Do not recursively chown media or make it world-writable. Verify the external disk is mounted before making shares available; ensure Samba is not serving underlying empty mountpoint directories if the disk is absent.
+A legacy writable guest share is not an authenticated or read-only production boundary: anyone allowed on that LAN share can modify all exposed media. Guest authentication also cannot provide SMB signing/encryption. Prefer authenticated SMB3 on the existing share (reuse the dedicated non-login Samba account if appropriate), with access limited to approved LAN clients; do not weaken Windows signing/guest policies to make the connection work. If the existing share is guest-only, using it for this one test is an explicit risk acceptance, not a security safeguard. Stop if Windows refuses the connection; adopt authentication on the same share rather than disabling client protections. Restrict the LAN listener and TCP 445 to approved clients without breaking existing shares; do not enable a remote firewall blindly. Confirm the external disk is mounted and validate the actual effective access and encryption with `Get-SmbConnection` if authenticated. Never change ownership/permissions recursively.
 
-For a **new** Samba server, restrict the global listener to the actual LAN interface and loopback (`interfaces = lo LAN_INTERFACE`, `bind interfaces only = yes`, `smb ports = 445`, `server min protocol = SMB2_02`). Do not enable NetBIOS discovery or guest shares. Review existing global policy if Samba was already installed. Add the following share definitions to the local `/etc/samba/smb.conf` or an explicitly included local file, substituting actual configured paths and the PC's reserved IPv4 address. These are documentation placeholders, not Compose variables.
-
-```ini
-[tdarr-pilot]
-    path = MEDIA_PATH/tdarr-pilot
-    valid users = tdarr-smb
-    hosts allow = PC_LAN_IP
-    hosts deny = ALL
-    guest ok = no
-    browseable = no
-    server smb encrypt = required
-    follow symlinks = no
-    read only = no
-
-[tdarr-cache]
-    path = DOCKER_BASE_PATH/tdarr/cache
-    valid users = tdarr-smb
-    hosts allow = PC_LAN_IP
-    hosts deny = ALL
-    guest ok = no
-    browseable = no
-    server smb encrypt = required
-    follow symlinks = no
-    read only = no
-
-[tdarr-movies]
-    path = MEDIA_PATH/movies
-    valid users = tdarr-smb
-    hosts allow = PC_LAN_IP
-    hosts deny = ALL
-    guest ok = no
-    browseable = no
-    server smb encrypt = required
-    follow symlinks = no
-    read only = yes
-
-[tdarr-tv]
-    path = MEDIA_PATH/tvshows
-    valid users = tdarr-smb
-    hosts allow = PC_LAN_IP
-    hosts deny = ALL
-    guest ok = no
-    browseable = no
-    server smb encrypt = required
-    follow symlinks = no
-    read only = yes
-```
-
-Only pilot and cache are writable initially. Do not expose the entire media or Docker directory, downloads, backups, server/configs or logs. Validate local configuration with `sudo testparm -s` before restarting/reloading smbd; verify access from the allowed PC and denial from another host. Confirm Windows negotiated SMB3 encryption using `Get-SmbConnection`. Validate a disposable create/read/rename/delete on both pilot and cache through Windows and confirm resulting ownership and permissions from the G3. Keep movies/TV read-only until a separate production approval.
+Verify the configured Tdarr PUID/PGID and the Windows SMB identity can read the selected movie, create/read/rename/delete disposable files in the cache and write to the selected movie directory for replacement. Use targeted permissions as needed. Verify a non-approved client is denied or document the existing legacy share limitation before the test; the guest share must not be treated as suitable for unattended production rollout.
 
 ## 3. Windows node
 
@@ -85,24 +37,23 @@ ab-av1 --version
 ab-av1 auto-encode --help
 ```
 
-A listed encoder is not proof the GPU actually supports it: verify with a short encode of a disposable pilot file and inspect its output. Use the same Windows user/session to map shares and run Tdarr (mapped drives may be invisible to elevated or services running under a different identity). Example drive letters P: pilot, R: cache, M: movies, T: TV; use any free letters, mapping to the corresponding G3 SMB shares with Windows Explorer or `net use` and prompted credentials. No passwords or API keys in Git.
+A listed encoder is not proof the GPU actually supports it: verify with a short encode of the selected source into the cache without overwriting it and inspect its output. Use the same Windows user/session to map shares and run Tdarr (mapped drives may be invisible to elevated or services running under a different identity). Map the existing Media share to one unused drive letter, for example `M:` via Windows Explorer or `net use M: \\G3_LAN_ADDRESS\Media` (prompt for credentials when applicable). This example assumes the share root equals MEDIA_PATH. No passwords or API keys in Git.
 
 Create a separate Tdarr node API key through Tools → API Keys. Configure the Windows node with `serverURL` set to `http://127.0.0.1:8266` for the tunnel, `nodeName` set to a unique name, `nodeType` set to `mapped`, and the private `apiKey`. For an approved Tailscale Serve connection, use the G3's tailnet address/port instead. Example path translators:
 
 ```json
 [
-  {"server": "/data/pilot", "node": "P:/"},
-  {"server": "/temp", "node": "R:/"},
-  {"server": "/data/movies", "node": "M:/"},
-  {"server": "/data/tvshows", "node": "T:/"}
+  {"server": "/temp", "node": "M:/tdarr-cache"},
+  {"server": "/data/movies", "node": "M:/movies"},
+  {"server": "/data/tvshows", "node": "M:/tvshows"}
 ]
 ```
 
 The server and node cache must refer to the same underlying directory. Do not point a mapped node to a private Windows cache. Sample I/O and full-score passes can be network-intensive; start with one GPU worker, measure Ethernet/SMB throughput, local disk space and resource contention. Verify the job completes and staging is visible to both sides. Windows SMB hardlink reporting must be tested against Linux `stat` on disposable hardlinks before production; if unreliable, stop the rollout rather than dropping the guard.
 
-## 4. Adaptive quality pilot in native Tdarr
+## 4. Adaptive quality test in native Tdarr
 
-Disable production libraries and leave G3 transcode/health workers at zero; the local node stays installed for rollback. Set the Windows node to one GPU transcode worker and no CPU transcode workers. Keep Auto accept successful transcodes **off**. Use isolated copies under `/data/pilot`; manually scan and assign a separate flow, not the existing QSV flow. Do not import One Flow wholesale.
+Disable all existing libraries (including the obsolete `/data/pilot` library) and leave G3 transcode/health workers at zero; the local node stays installed for rollback. Leave Windows workers at zero during setup. Add a temporary library with source `/data/movies/<selected movie directory>` and cache `/temp`; do not scan the parent movie or TV root. Disable folder watch, scan on start and the separate health queue. Manually scan and verify the transcode queue has exactly the one intended video, no other pending jobs or staged items. Choose a replaceable, recoverable source that is not a hardlink/symlink and is not playing, downloading or seeding. If the source cannot be isolated to one file, stop. Assign a separate NVENC flow using the native plugins below, not the existing QSV flow. Do not import One Flow wholesale. Keep Auto accept successful transcodes **off** during setup.
 
 Reuse the phase 1 source eligibility protections (hard links, SDR BT.709, one video stream, MKV, progressive legacy codecs, 720p/1080p, bitrate and size selection). Require `hevc_nvenc` on the worker. Use the official [Run CLI](https://docs.tdarr.io/docs/plugins/flow-plugins/index/tools/Run%20CLI/) plugin with Custom CLI Path pointing to the verified Windows ab-av1.exe. Enable output file creation and set output as working file. Output path and example arguments (paste into Tdarr, not a shell):
 
@@ -111,7 +62,7 @@ Output file path: ${cacheDir}/${fileName}.mkv
 CLI arguments: auto-encode -i "{{{args.inputFileObj._id}}}" -o "${outputFilePath}" -e hevc_nvenc --preset p6 --pix-format yuv420p10le --min-vmaf 95 --max-encoded-percent 85 --acodec copy --verify --fail-fast
 ```
 
-Treat these as initial pilot settings, not a tested flow export. Validate hardware arguments and Main 10 output; FFmpeg may negotiate pixel format. Never pass `--overwrite-input`. ab-av1's search uses sample VMAF and predicted size; `--verify` checks decode/duration, not final VMAF. The actual output-size gate must require at least 15% savings, without an arbitrary 40% minimum. Reject implausible/truncated outputs based on duration, health, stream checks and review rather than size alone. Validate stream/chapters/metadata parity, especially subtitles and attachments (ab-av1 can drop unsupported data streams). Do not proceed on missing streams, a file access failure or unexpected encoder/container changes.
+Treat these as initial test settings, not a tested flow export. Validate hardware arguments and Main 10 output; FFmpeg may negotiate pixel format. Never pass `--overwrite-input`. ab-av1's search uses sample VMAF and predicted size; `--verify` checks decode/duration, not final VMAF. Use the native Compare File Size Ratio v2.0.0 gate: `greaterThan: 0`, `lessThan: 85`; output 1 continues, outputs 2 and 3 reject. Require changed file, expected HEVC Main 10, same stream count, duration 99.5–100.5% and thorough candidate health check (NVENC/CPU as supported and tested on the node). The actual output-size gate requires at least 15% savings, without an arbitrary 40% minimum. Reject implausible/truncated outputs based on duration, health, stream checks and review rather than size alone. Validate stream/chapters/metadata parity, especially subtitles and attachments (ab-av1 can drop unsupported data streams). Do not proceed on missing streams, a file access failure or unexpected encoder/container changes.
 
 Add a second Run CLI node before Require Review, with no output-file creation or working-file change:
 
@@ -119,15 +70,22 @@ Add a second Run CLI node before Require Review, with no output-file creation or
 vmaf --reference "{{{args.originalLibraryFile._id}}}" --distorted "{{{args.inputFileObj._id}}}"
 ```
 
-The full VMAF command prints a score but does not fail for a low score. It is **manual review only** until a tested fail-closed threshold mechanism is approved; do not imply that Run CLI's successful exit alone proves 95. Check the score in the job report; reject below 95 or if missing/unparseable, even when size/duration/health checks pass. Test representative dark, grainy, animated and motion-heavy titles and Jellyfin clients before approving anything. Keep recovery originals outside pilot. Finish with Require Review then Replace Original File on pilot copies only; no moves across library roots.
+The full VMAF command prints a score but does not fail for a low score. Run CLI v1.0.0 forwards only the process exit status (and does not export stdout as a flow variable). This is **not an automated VMAF >= 95 gate**. Keep Require Review then Replace Original File as the final nodes. Enable full CLI logging and verify the final score is available in the job report; reject below 95 or if missing/unparseable during manual review. No moves across library roots. Before widening the workflow, verify stream/chapters/metadata parity and representative dark, grainy, animated and motion-heavy content. No new custom script or plugin is introduced.
 
-After separate production approval, enable write access for the selected media share, ensure hardlink handling/seeding and Arr monitoring are safe, and add native Notify Radarr or Sonarr after replacement, followed by optional native naming policy and a second refresh. The Windows node must reach Arr via the approved private HTTPS routes (not Docker service DNS); store API keys in private Tdarr UI settings only. Confirm the file is known, the refresh completed and the expected record/path remains correct. Never automatically unmonitor titles. Test Jellyfin Direct Play/Direct Stream on actual devices, skip active playback and do not enable unattended replacement until the final VMAF threshold is actually enforced.
+### Explicit single-title auto-accept test
+
+1. Keep all other libraries and workers disabled and verify exactly one intended video is queued (no staged jobs). Confirm adequate cache headroom and recovery of the exact original, independently of Tdarr cache; record source properties/size and retain an independent reference if needed for post-replacement checks. Do not duplicate the production library or add a staging library root.
+2. Prefer an initial run with auto accept OFF to validate the real input, candidate, full VMAF >= 95, size and stream parity; cancel/reject the staged candidate without replacing the original, confirm staging is empty, and requeue only that movie for the replacement test. A subsequent encode may differ. If skipping this preflight, explicitly accept the risk for this one replaceable title only.
+3. Only after the operator accepts the risk, turn Auto accept successful transcodes ON and start exactly one Windows GPU transcode worker, zero CPU and health workers. This global switch bypasses Require Review, so the final score is logged but **cannot prevent a low score from being replaced**. Other hard gates must still reject failures; verify the guard wiring and full-score logging before enabling this exception. Never enable it with any other jobs queued/staged.
+4. After the one job ends, stop the worker and disable the temporary library, immediately turn auto accept OFF, inspect the actual final VMAF and stream/chapters/metadata checks, verify playback and recover the original if score < 95, absent/unparseable, streams missing, or other quality checks fail. Treat that result as a failed test even if Tdarr reports success. This is a destructive single-file test, not permission for auto-accept on the full library. If recovery is unavailable or missing a required safeguard, do not start.
+
+After the single-title test, and before expanding, obtain separate approval, ensure hardlink handling/seeding and Arr monitoring are safe, and add native Notify Radarr or Sonarr after replacement, followed by optional native naming policy and a second refresh. The Windows node must reach Arr via the approved private HTTPS routes (not Docker service DNS); store API keys in private Tdarr UI settings only. Confirm the file is known, the refresh completed and the expected record/path remains correct. Never automatically unmonitor titles. Test Jellyfin Direct Play/Direct Stream on actual devices, skip active playback and do not enable unattended replacement until the final VMAF threshold is actually enforced.
 
 ## 5. Acceptance and rollback
 
-- Only the gaming PC can reach the authorized connection; non-approved clients cannot access node port or SMB. Verify the ordinary Traefik UI and local node still operate.
-- Run the pilot on copied media. Check output, stream parity, full VMAF >= 95, actual savings >= 15%, no original change on rejects, hardlink/HDR skip cases, and Jellyfin playback.
-- Stop the Windows node mid-job on a disposable copy, then verify source integrity and safe retry/requeue after reconnecting. Do not enable watch/auto-accept on production while these are unverified.
-- Pause workers before maintenance; stop the Windows node and tunnel for rollback, revoke its API key, remove only its Samba share definitions/access and undo the reviewed Compose change via Arcane if necessary. If using Serve, disable only the TCP 8266 listener, not all existing Serve settings. Restore the local pilot settings manually. Do not delete media or reinitialize Tdarr data.
+- Only the approved PC can reach the private node connection; verify SMB access boundaries (the legacy guest share is an explicit test-only limitation until secured). Verify the ordinary Traefik UI and local node still operate.
+- Use the selected real movie for the test, not a copied pilot library. Check output, stream parity, full VMAF >= 95, actual savings >= 15%, no original change on hard-gate rejects, hardlink/HDR skip cases, and Jellyfin playback. Verify auto accept is OFF afterward.
+- Stop the Windows node mid-job on a disposable copy, then verify source integrity and safe retry/requeue after reconnecting. Do not enable watch/auto-accept for the full production library while these are unverified.
+- Pause workers before maintenance; stop the Windows node and tunnel for rollback, revoke its API key, revoke only dedicated Windows access if added (preserve the existing Media share), and undo the reviewed Compose change via Arcane if necessary. If using Serve, disable only the TCP 8266 listener, not all existing Serve settings. Restore the local test settings manually. Do not delete media or reinitialize Tdarr data.
 
 References: [Tdarr mapped nodes](https://docs.tdarr.io/docs/nodes/nodes/), [path translators](https://docs.tdarr.io/docs/nodes/path-translators/), [authentication](https://docs.tdarr.io/docs/other/authentication/), [ab-av1](https://github.com/alexheretic/ab-av1/tree/v0.12.0), [Samba access controls](https://ubuntu.com/server/docs/how-to/samba/share-access-controls/), [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/), [Tailscale Serve](https://tailscale.com/docs/reference/tailscale-cli/serve).
