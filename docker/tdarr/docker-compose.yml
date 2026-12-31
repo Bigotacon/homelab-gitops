@@ -7,8 +7,10 @@ services:
     networks:
       - proxynet
     ports:
-      # Private node access via SSH tunnel (or restricted Tailscale Serve).
+      # Preserve loopback access for existing private administration tunnels.
       - "127.0.0.1:8266:8266"
+      # Mapped Windows nodes connect directly over the trusted home LAN.
+      - "${HOST_LAN_IP:?Set HOST_LAN_IP}:8266:8266"
     environment:
       - PUID=${PUID:?Set PUID}
       - PGID=${PGID:?Set PGID}
