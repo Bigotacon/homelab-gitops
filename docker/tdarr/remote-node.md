@@ -4,17 +4,13 @@ The G3 remains the Tdarr server and Jellyfin host. The Windows node performs NVE
 
 Arcane does not configure Samba, Windows, Tdarr UI or Arr automatically. This is an operator-run test of exactly one replaceable movie in its production directory. Do not enable unattended whole-library processing or auto accept for any other file. See the README cache migration before syncing.
 
-## 1. Private connection
+## 1. Home LAN connection
 
-- Before syncing, pause Tdarr intake and let active workers finish; verify a recoverable configuration backup. Preserve the existing phase 1 flow and settings.
-- The Compose change binds the node API to `127.0.0.1:8266` on the G3. No direct LAN/WAN publish, router forwarding, Traefik TCP router or new environment variable is needed. Keep authentication enabled. Verify Docker Engine is at least 28.0.0 (older releases have a loopback port exposure caveat), check `docker port tdarr`, and verify 8266 is not reachable directly from another LAN device.
-- On Windows PowerShell, use the existing authorized SSH access to the G3. Leave this terminal running while the mapped node runs. Substitute the actual SSH login and G3 LAN or Tailscale address; do not disable host-key verification.
-
-```powershell
-ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 127.0.0.1:8266:127.0.0.1:8266 USER@G3_ADDRESS
-```
-
-From a second terminal, verify `Test-NetConnection 127.0.0.1 -Port 8266` and `Invoke-RestMethod http://127.0.0.1:8266/api/v2/status`. Stop the node before closing the tunnel. An optional persistent alternative is native Tailscale Serve TCP forwarding to the same loopback endpoint, **only after** verifying that tailnet policy restricts TCP 8266 to the gaming PC (no Funnel). Do not enable both connection methods unnecessarily.
+- The Compose publishes the Tdarr node API on the configured `HOST_LAN_IP:8266` for the Windows mapped node and preserves the existing `127.0.0.1:8266` binding for private local administration tunnels. Both bindings target the same container port. The web UI remains on container port 8265 behind the existing Traefik HTTPS router; neither its routing nor its current remote phone access changes.
+- Set the existing shared `HOST_LAN_IP` value in Arcane to the G3's reserved LAN IPv4 (currently `192.168.1.187`). Do not add a new environment variable, change the root `.env.example`, or hardcode the address in Compose. The value must be assigned to the G3's LAN interface; Compose will fail to bind if it is not present.
+- The Windows node connects to `http://192.168.1.187:8266` while on the home LAN. It does not require Tailscale, SSH tunneling, router forwarding, a Traefik TCP router or public exposure. When the gaming PC is off or away, jobs wait until it reconnects.
+- Keep Tdarr authentication enabled and use a dedicated Tdarr node API key. The node API is reachable by devices on the trusted LAN, so enforce the existing LAN trust boundary: do not forward TCP 8266 on the router, do not expose it through Traefik, and do not permit untrusted guest/WAN networks to reach it. If the host firewall is enabled, allow TCP 8266 only from the gaming PC's reserved LAN address (currently `192.168.1.83`) and preserve existing rules; inspect the active firewall before changing it.
+- Verify `docker port tdarr` shows both `127.0.0.1:8266` and `192.168.1.187:8266`. From the gaming PC, verify `Test-NetConnection 192.168.1.187 -Port 8266` and `Invoke-RestMethod http://192.168.1.187:8266/api/v2/status`. Also verify the existing phone UI still works at home and remotely through its current HTTPS/Tailscale path. Do not change the Traefik UI port or router configuration.
 
 ## 2. Host-native SMB (manual, after approval)
 
