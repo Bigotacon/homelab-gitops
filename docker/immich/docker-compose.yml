@@ -1,0 +1,94 @@
+---
+services:
+  immich-server:
+    image: "ghcr.io/immich-app/immich-server:v4.0.1\
+      @sha256:f77527b0defb6cb2a031913d654664096258383d80888cae77c15661b9593907"
+    container_name: immich
+    restart: unless-stopped
+    networks:
+      - proxynet
+      - backend
+    environment:
+      TZ: ${TZ:?Set TZ}
+      DB_HOSTNAME: immich-db
+      DB_USERNAME: postgres
+      DB_DATABASE_NAME: immich
+      DB_PASSWORD: ${DB_PASSWORD:?Set native Immich DB_PASSWORD}
+      REDIS_HOSTNAME: immich-redis
+    volumes:
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/photos
+        target: /data
+        bind:
+          create_host_path: false
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/immich/cache:/cache
+    devices:
+      - /dev/dri:/dev/dri
+    depends_on:
+      immich-db:
+        condition: service_healthy
+      immich-redis:
+        condition: service_healthy
+    healthcheck:
+      disable: false
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=proxynet
+      - traefik.http.services.immich.loadbalancer.server.port=2283
+      - traefik.http.routers.immich.rule=Host(`immich.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.immich.entrypoints=websecure
+      - traefik.http.routers.immich.tls=true
+      - traefik.http.routers.immich.tls.certresolver=duckdns
+
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v4.0.1
+    container_name: immich-machine-learning
+    restart: unless-stopped
+    networks:
+      - backend
+    environment:
+      TZ: ${TZ:?Set TZ}
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/immich/model-cache:/cache
+    healthcheck:
+      disable: false
+
+  immich-redis:
+    image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
+    container_name: immich-redis
+    restart: unless-stopped
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  immich-db:
+    image: "ghcr.io/immich-app/postgres:19-vectorchord1.5.0\
+      @sha256:a1c18549fff597b92a7b7dbe25aac3f0a284195b2ca49d89a5fb15a1a226e0c3"
+    container_name: immich-db
+    restart: unless-stopped
+    networks:
+      - backend
+      - backupnet
+    environment:
+      TZ: ${TZ:?Set TZ}
+      POSTGRES_USER: postgres
+      POSTGRES_DB: immich
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set native Immich DB_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    volumes:
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/immich/postgres:/var/lib/postgresql/data
+    shm_size: 128mb
+    healthcheck:
+      disable: false
+
+networks:
+  proxynet:
+    external: true
+  # Private project bridge with outbound access for ML model downloads.
+  backend: {}
+  backupnet:
+    external: true

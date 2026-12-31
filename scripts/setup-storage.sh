@@ -40,6 +40,7 @@ MEDIA_DIRECTORIES=(
     downloads
     movies
     music
+    photos
     roms
     tvshows
     tdarr-pilot
@@ -440,7 +441,7 @@ for directory in "${MEDIA_DIRECTORIES[@]}"; do
     if [[ ! -d "$path" ]]; then
         if [[ "$FILESYSTEM" == ext4 ]]; then
             mode=0755
-            if [[ "$directory" == backups/databases ]]; then
+            if [[ "$directory" == backups/databases || "$directory" == photos ]]; then
                 mode=0700
             fi
             install -d -o "$USER_ID" -g "$GROUP_ID" -m "$mode" "$path"

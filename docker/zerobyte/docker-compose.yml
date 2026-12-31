@@ -45,6 +45,12 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/photos
+        target: /photos
+        read_only: true
+        bind:
+          create_host_path: false
     labels:
       - traefik.enable=true
       - traefik.http.services.zerobyte.loadbalancer.server.port=4096
