@@ -2,6 +2,18 @@
 services:
   slskd:
     image: slskd/slskd:0.26.2
+    healthcheck:
+      # Preserve the image Web UI probe; require an HTTP response from the local Gluetun server.
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -O /dev/null -T 3 -t 1 "http://localhost:${SLSKD_HTTP_PORT}/health" &&
+          (wget -S -O /dev/null -T 3 -t 1 http://127.0.0.1:9999/ 2>&1 |
+          grep -q '^[[:space:]]*HTTP/')
+      interval: 60s
+      timeout: 10s
+      start_period: 1h
+      retries: 3
     container_name: slskd
     restart: unless-stopped
     network_mode: "service:gluetun"
