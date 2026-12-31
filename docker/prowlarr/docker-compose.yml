@@ -14,6 +14,11 @@ services:
       TZ: ${TZ:?Set TZ}
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/prowlarr/config:/config
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/backups/applications/prowlarr
+        target: /backups
+        bind:
+          create_host_path: false
     ports:
       - "127.0.0.1:9696:9696"
     networks:

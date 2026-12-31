@@ -23,6 +23,11 @@ services:
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/radarr/library:/config
       - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/backups/applications/radarr
+        target: /backups
+        bind:
+          create_host_path: false
+      - type: bind
         source: ${MEDIA_PATH:?Set MEDIA_PATH}/movies
         target: /data/movies
         bind:
