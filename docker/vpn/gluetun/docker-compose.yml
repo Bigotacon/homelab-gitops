@@ -19,6 +19,8 @@ services:
     ports:
       - "127.0.0.1:8081:8081"
       - "127.0.0.1:5030:5030"
+      # Read-only VPN health endpoint; loopback unless a private LAN IP is configured.
+      - "${HOST_LAN_IP:-127.0.0.1}:9999:9999"
     environment:
       TZ: ${TZ:?Set TZ}
       VPN_SERVICE_PROVIDER: airvpn
@@ -28,7 +30,8 @@ services:
       WIREGUARD_ADDRESSES: ${WIREGUARD_ADDRESSES:?Set WIREGUARD_ADDRESSES}
       SERVER_COUNTRIES: ${VPN_SERVER_COUNTRIES:-}
       SERVER_CITIES: ${VPN_SERVER_CITY:-}
-      FIREWALL_INPUT_PORTS: "8081,5030"
+      HEALTH_SERVER_ADDRESS: "0.0.0.0:9999"
+      FIREWALL_INPUT_PORTS: "8081,5030,9999"
       FIREWALL_VPN_INPUT_PORTS: "${VPN_INPUT_PORTS:-}"
     volumes:
       - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/gluetun:/gluetun
