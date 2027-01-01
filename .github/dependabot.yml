@@ -18,6 +18,7 @@ updates:
       - /docker/it-tools
       - /docker/jellyfin
       - /docker/lidarr
+      - /docker/maintainerr
       - /docker/metube
       - /docker/networking-toolbox
       - /docker/paperless-ngx

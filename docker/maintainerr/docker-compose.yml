@@ -1,0 +1,34 @@
+---
+services:
+  maintainerr:
+    image: >-
+      ghcr.io/maintainerr/maintainerr:3.36.0@sha256:ed961c3beeaffe85a5863f18deee58a73ab9877041f6724770aca10efe054b56
+    container_name: maintainerr
+    user: "${PUID:?Set PUID}:${PGID:?Set PGID}"
+    restart: unless-stopped
+    networks:
+      - proxynet
+    environment:
+      TZ: ${TZ:?Set TZ}
+    volumes:
+      - type: bind
+        source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/maintainerr
+        target: /opt/data
+        bind:
+          create_host_path: false
+
+    labels:
+      - traefik.http.routers.maintainerr.middlewares=maintainerr-auth
+      - traefik.http.middlewares.maintainerr-auth.basicauth.users=${MAINTAINERR_AUTH:?Set MAINTAINERR_AUTH}
+      - traefik.http.middlewares.maintainerr-auth.basicauth.removeheader=true
+      - traefik.enable=true
+      - traefik.http.services.maintainerr.loadbalancer.server.port=6246
+      - traefik.http.routers.maintainerr.rule=Host(`maintainerr.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}`)
+      - traefik.http.routers.maintainerr.entrypoints=websecure
+      - traefik.http.routers.maintainerr.tls=true
+      - traefik.http.routers.maintainerr.tls.certresolver=duckdns
+      - traefik.http.routers.maintainerr.tls.domains[0].main=*.${TRAEFIK_BASE_DOMAIN:?Set TRAEFIK_BASE_DOMAIN}
+
+networks:
+  proxynet:
+    external: true
