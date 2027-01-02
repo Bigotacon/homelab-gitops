@@ -13,6 +13,7 @@ Adapted from [locus313/homelab-gitops](https://github.com/locus313/homelab-gitop
 - Use `America/Chicago` for TZ where supported.
 - Never commit secrets, real .env files, private keys, backups or raw diagnostics.
 - Prefer native features; no Terraform, staging VMs, SSO/LDAP or custom deployment frameworks without approval.
+- Never introduce custom environment or Compose interpolation variables (including proxy authentication variables) without explicit owner approval. Use documented upstream settings and existing approved shared variables only. Do not make optional settings mandatory or add new middleware, scripts or containers as a workaround without approval. If a new variable or security exception is necessary, explain the reason and ask before implementing it.
 - Never merge to main or change production without explicit approval.
 
 ## Repository Structure
