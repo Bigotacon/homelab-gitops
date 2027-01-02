@@ -53,6 +53,12 @@ services:
         read_only: true
         bind:
           create_host_path: false
+      - type: bind
+        source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/maintainerr
+        target: /sources/maintainerr
+        read_only: true
+        bind:
+          create_host_path: false
     labels:
       - traefik.enable=true
       - traefik.docker.network=proxynet
