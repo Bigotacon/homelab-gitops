@@ -4,7 +4,7 @@ Database-consistent local exports for Zerobyte to upload to OneDrive. Official i
 
 ## Setup
 
-The G3 bootstrap and storage scripts provision the internal `backupnet`, DBackup data directory and `${MEDIA_PATH}/backups/databases`. On an existing host, ensure these prerequisites are in place **before** redeploying the database projects or DBackup. Create `backupnet` with `docker network create --internal backupnet` if absent; verify its driver is bridge and Internal is true. Provision the export directory on the mounted media disk, owned by the configured PUID/PGID, with mode 0700 on ext4. Do not change ownership or permissions of existing exports without inspecting them first. DBackup initializes its own data directory.
+The G3 bootstrap and storage scripts provision the internal `backupnet`, DBackup data directory and `${MEDIA_PATH}/backups/databases`. On an existing host, ensure these prerequisites are in place **before** redeploying the database projects or DBackup. Create `backupnet` with `docker network create --internal backupnet` if absent; verify its driver is bridge and Internal is true. Provision the export directory on the mounted media disk, owned by the configured PUID/PGID, with mode 0700 on ext4. Do not change ownership or permissions of existing exports without inspecting them first. DBackup initializes its own data directory. Before redeploying DBackup, verify that the existing Maintainerr host data directory (`${DOCKER_BASE_PATH}/maintainerr`) exists and that its database and SQLite sidecars are readable by DBackup's PUID/PGID. The guarded mount intentionally fails if the directory is missing.
 
 In Arcane, use the shared host paths and PUID/PGID. Set the native ENCRYPTION_KEY in Arcane before syncing; generate it once with `openssl rand -hex 32` and retain it securely outside the host. Reuse the same key across redeployments. Set the native BETTER_AUTH_SECRET in Arcane before syncing; generate it with `openssl rand -base64 32` and retain it across redeployments. Use actual generated secrets, not the example placeholders. No trusted proxy override is supplied by Compose; by default DBackup trusts only loopback proxies, so requests through Traefik may share one client address for rate limits and audit logs. Verify reverse proxy behavior before relying on this deployment. Use the existing Traefik routing and network access controls. Verify that access is restricted to trusted clients before starting DBackup, and create the first admin account from a trusted client. No DBackup-specific IP allowlist is configured.
 
@@ -12,7 +12,7 @@ Production and development use `https://dbackup.${TRAEFIK_BASE_DOMAIN}` through 
 
 ## Sources
 
-Configure RomM (romm-db:3306, romm), BookOrbit (bookorbit-db:5432, bookorbit), GG Requestz (ggrequestz-db:5432, ggrequestz) with appropriate backup credentials in the UI. Prefer dedicated least-privilege backup credentials where supported. Verify dump permissions and PostgreSQL pgvector restoration.
+Configure RomM (romm-db:3306, romm), BookOrbit (bookorbit-db:5432, bookorbit), GG Requestz (ggrequestz-db:5432, ggrequestz) with appropriate backup credentials in the UI. Add Paperless-ngx (`paperless-db:5432`, database and login `paperless`, existing `PAPERLESS_DB_PASSWORD` from Arcane) and Immich (`immich-db:5432`, database `immich`, login `postgres`, existing `DB_PASSWORD` from Arcane). Prefer dedicated least-privilege backup credentials where supported. Verify dump permissions and PostgreSQL pgvector restoration.
 
 SQLite local sources:
 
@@ -21,6 +21,7 @@ SQLite local sources:
 - /sources/seerr/config/db/db.sqlite3
 - /sources/zerobyte/data/zerobyte.db
 - /sources/romm-sync-bridge/romm_sync.db
+- /sources/maintainerr/maintainerr.sqlite (verify actual filename and readability before creating the job)
 
 Read-only parent mounts expose WAL/SHM alongside databases. Confirm the configured runtime UID/GID can read each database and its sidecars and traverse its parent, and can write to /backups. Test the actual online backup while each app runs; a read-only WAL database may require existing readable WAL/SHM files. If access fails, inspect the exact files and review a narrow permission fix; do not run DBackup as root, make sources writable, use SQLite immutable mode on live data, or recursively change permissions. Restore to isolated writable locations, never over live databases. The empty Aurral server-owner placeholder is not a source.
 
