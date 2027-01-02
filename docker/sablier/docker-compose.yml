@@ -37,7 +37,7 @@ services:
       traefik.enable: "false"
 
   sablier-socket-proxy:
-    image: haproxy:3.2.31-alpine@sha256:c0549a2257106a65840849d9b4f30a3deb38274834663498067439c233c17249
+    image: haproxy:3.5.2-alpine@sha256:18fa3042158162bc4864a6bd2a2f21e39eb3f3bf612ecc0733c9727c05aff3ca
     container_name: sablier-socket-proxy
     restart: unless-stopped
     # Root opens the host socket; Arcane can own the read-only config at 0600.
