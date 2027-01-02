@@ -23,9 +23,9 @@ services:
       TZ: ${TZ:?Set TZ}
       CHOWN_DIRS: "false"
       UMASK: "027"
-      DOWNLOAD_DIR: /downloads
+      DOWNLOAD_DIR: /videos
       AUDIO_DOWNLOAD_DIR: /downloads
-      TEMP_DIR: /downloads
+      TEMP_DIR: /incomplete
       STATE_DIR: /state
       MAX_CONCURRENT_DOWNLOADS: "1"
       ALLOW_PRIVATE_ADDRESSES: "false"
@@ -41,6 +41,16 @@ services:
       - type: bind
         source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads/metube
         target: /downloads
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/videos
+        target: /videos
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/downloads/incomplete/metube
+        target: /incomplete
         bind:
           create_host_path: false
     labels:

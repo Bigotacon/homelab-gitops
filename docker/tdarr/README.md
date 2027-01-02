@@ -9,6 +9,25 @@ Tdarr optimizes existing movie and TV files to reclaim space on the media drive.
 - Supply the example variables through Arcane using the correct host values. Verify MEDIA_PATH is mounted and movies and tvshows exist and are writable by PUID/PGID. Create `MEDIA_PATH/tdarr-cache` on the verified mounted media disk before Arcane sync. The cache is outside the movie/TV roots and is mounted as `/temp`. Under DOCKER_BASE_PATH/tdarr prepare server, configs and logs for the same user. See cache migration below.
 - Validate with `docker compose --env-file .env.example -f docker-compose.yml config --quiet`. After approval, sync docker/tdarr/docker-compose.yml from main via Arcane. Restrict initial access to the operator, register the first admin immediately and verify signed-out access is blocked. Check the UI over LAN and Tailscale, internal node connection and GPU access. Monitor the HTTPS UI in Kuma and resource use in Beszel.
 
+## Optional downloaded video library
+
+The same `MEDIA_PATH/videos` directory used by MeTube and Jellyfin is
+mounted at `/videos` (outside `/data` so existing movie/TV scans cannot
+accidentally include it). Provision this directory on the verified media
+disk before sync; see [MeTube setup](../metube/README.md). Do not create or
+enable a Tdarr library for it initially. Test playback in Jellyfin first;
+web videos are typically already compressed, so keep them as-is unless
+there is a demonstrated compatibility or storage benefit.
+
+If optimization is approved later, add a separate mapped Windows node path
+translator: server `/videos`, node `\\\\192.168.1.187\\Media\\videos` (adjust for
+the actual existing Media share). Verify access and use the existing
+`/temp` cache. Create a separate library at `/videos` with a separate
+tested flow; do not reuse the movie flow or enable unattended replacement.
+Use manual review and a new-file hold, check MeTube completion, and test
+one recoverable video before enabling watch. Do not scan audio or incomplete
+download paths. Do not include this mount in the existing movie/TV flows.
+
 ## Cache migration (existing installation)
 
 - Disable all libraries, folder watches and auto accept; stop intake, finish or safely cancel active jobs, clear or resolve staged candidates without replacing originals and back up the Tdarr configuration. Disable/remove the old `/data/pilot` library in Tdarr without deleting any media; the new Compose no longer mounts it.

@@ -43,6 +43,7 @@ MEDIA_DIRECTORIES=(
     photos
     roms
     tvshows
+    videos
     tdarr-cache
     tv
     backups
@@ -54,6 +55,7 @@ MEDIA_DIRECTORIES=(
     downloads/music
     downloads/incomplete
     downloads/incomplete/slskd
+    downloads/incomplete/metube
     sync
     sync/saves
     sync/states

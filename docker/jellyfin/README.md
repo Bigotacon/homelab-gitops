@@ -6,6 +6,23 @@ persistent ${DOCKER_BASE_PATH}/jellyfin/library configuration. Keep that directo
 in encrypted backups. The default docker-compose.yml works without GPU access
 on Docker Desktop and WSL.
 
+## Downloaded video library
+
+Provision `MEDIA_PATH/videos` on the verified mounted media disk before
+merging or syncing (see [MeTube setup and migration](../metube/README.md)).
+The read-only mount at `/data/videos` is inherited by both Compose entry
+points. It deliberately excludes the MeTube audio and incomplete directories.
+
+After the existing Jellyfin project is synced, go to Dashboard → Libraries →
+Add Media Library. Select Home Videos and Photos, name it YouTube (or Videos),
+and enter `/data/videos`. Enable real-time monitoring and leave online movie
+metadata providers disabled. Use frame extraction/local images as desired;
+do not enable writing metadata to the read-only media folder. Verify the
+library is visible to the intended Jellyfin users and test a completed video
+on the target clients. If necessary, run a library scan after download
+completion. Library settings and user access are configured in the UI, not
+by Arcane. No change to the existing Movies, TV Shows or Music libraries.
+
 ## Enable Intel Quick Sync on homelab-prod
 
 1. Verify the Intel render device and read its numeric group on the G3.
