@@ -116,6 +116,12 @@ Adapt image-specific paths and variables; do not copy Radarr's health endpoint o
 
 Use required-variable syntax for mandatory inputs. Container paths are image-specific; preserve shared download paths and existing data.
 
+### Storage mount policy
+
+- Allow ordinary internal application data directories under `${DOCKER_BASE_PATH}` to be created automatically using standard Compose bind syntax by default.
+- Disable automatic directory creation for `${MEDIA_PATH}` binds and existing data sources (for example backup inputs), so missing storage is not silently replaced with an empty directory.
+- Document image-specific ownership requirements and any necessary one-time provisioning for non-root applications. Do not add custom provisioning scripts, containers or variables to bypass these requirements without owner approval.
+
 ### Commit Convention
 
 `<type>(<scope>): <description>`

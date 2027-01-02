@@ -11,11 +11,7 @@ services:
     environment:
       TZ: ${TZ:?Set TZ}
     volumes:
-      - type: bind
-        source: ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/maintainerr
-        target: /opt/data
-        bind:
-          create_host_path: false
+      - ${DOCKER_BASE_PATH:?Set DOCKER_BASE_PATH}/maintainerr:/opt/data
 
     labels:
       - traefik.enable=true
