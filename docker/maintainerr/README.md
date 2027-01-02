@@ -9,9 +9,8 @@ This stack installs the UI only. It creates no rules, deletes no files and leave
 - Set DOCKER_BASE_PATH, PUID, PGID, TZ (America/Chicago) and TRAEFIK_BASE_DOMAIN in Arcane.
   Pre-create `${DOCKER_BASE_PATH}/maintainerr` writable by PUID and PGID. It persists configuration,
   credentials and the database at `/opt/data`. Protect its backups.
-- Generate a dedicated Traefik Basic Auth entry with `htpasswd -nB admin`. Store the entire output
-  as MAINTAINERR_AUTH in Arcane. In a local env file single-quote the value to preserve dollar signs.
-- After approval, sync `docker/maintainerr` from main in Arcane. Verify anonymous access returns HTTP 401.
+- Before deployment, confirm access is restricted to trusted administrators using an approved access-control method. HTTPS alone does not authenticate users. Do not expose this dashboard publicly or connect deletion-capable APIs until access is secured.
+- After approval and access-control verification, sync `docker/maintainerr` from main in Arcane.
   Development URL is https://maintainerr.dev-picaro-house.duckdns.org.
   Other environments use `https://maintainerr.${TRAEFIK_BASE_DOMAIN}`.
 
