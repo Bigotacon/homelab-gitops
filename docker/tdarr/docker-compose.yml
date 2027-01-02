@@ -45,6 +45,12 @@ services:
         target: /data/tvshows
         bind:
           create_host_path: false
+      # Outside /data so an existing broad media scan cannot ingest new videos.
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/videos
+        target: /videos
+        bind:
+          create_host_path: false
 
     labels:
       - traefik.enable=true

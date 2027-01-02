@@ -36,6 +36,12 @@ services:
         target: /data/music
         bind:
           create_host_path: false
+      - type: bind
+        source: ${MEDIA_PATH:?Set MEDIA_PATH}/videos
+        target: /data/videos
+        read_only: true
+        bind:
+          create_host_path: false
 
     ports:
       - "127.0.0.1:8096:8096"
